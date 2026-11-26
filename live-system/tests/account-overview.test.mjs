@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 await import("../account-overview.js");
 const overview = globalThis.TradingNoteAccountOverview;
@@ -82,5 +83,42 @@ assert.match(fs.readFileSync(new URL("../effects.css", import.meta.url), "utf8")
   assert.match(overviewCss, /\.acct-day-dialog:not\(\[open\]\) \{ display: none; \}/);
   assert.match(themeCss, /html\[data-theme\] dialog:not\(\[open\]\) \{ display: none !important; \}/);
 }
+
+// Legacy sample defaults migrate without changing balances or customized accounts.
+const context = vm.createContext({});
+vm.runInContext(app.slice(app.indexOf("function normalizeAccountRules("), app.indexOf("function loadStrategyVersions(")), context);
+const legacy = { name: "FTMO Challenge", phase: "challenge", initialBalance: 25000, dailyLossPercent: 3 };
+const migrated = context.normalizeAccountRules(legacy);
+assert.equal(migrated.phase, "personal");
+assert.equal(migrated.name, "我的交易帳戶");
+assert.equal(migrated.initialBalance, 25000);
+assert.equal(migrated.dailyLossPercent, 3);
+assert.equal(legacy.phase, "challenge", "source data is not mutated");
+assert.equal(context.normalizeAccountRules({ ...legacy, accountTypeConfirmed: true }).phase, "challenge");
+assert.equal(context.normalizeAccountRules({ ...legacy, name: "My funded account" }).phase, "challenge");
+
+// The same losses are recorded normally for personal accounts and flagged only for challenges.
+context.accountRules = { initialBalance: 100000, dailyLossPercent: 5, maxLossPercent: 10, lossMode: "static", phase: "personal" };
+context.sortByDate = (trades) => trades;
+context.groupTradesByDate = (trades) => new Map([["2026-10-27", trades]]);
+vm.runInContext(app.slice(app.indexOf("function computeDailySummaries("), app.indexOf("// One evaluation of the challenge rules")), context);
+assert.equal(context.computeDailySummaries([{ profit: -15000 }])[0].status, "recorded");
+context.accountRules.phase = "challenge";
+assert.equal(context.computeDailySummaries([{ profit: -15000 }])[0].status, "breach");
+
+// Render actual section HTML: a normal account has no challenge badge or daily rule verdict.
+const sectionContext = vm.createContext({});
+vm.runInContext(overviewSource.replace("{ render, tradeStats };", "{ render, tradeStats, header, daily };"), sectionContext);
+const sections = sectionContext.TradingNoteAccountOverview;
+const displayModel = {
+  rules: { name: "我的交易帳戶", phase: "personal" },
+  trades: [], initial: 100000, passed: false, warning: false,
+  days: [{ date: "2026-10-27", count: 1, lots: 1, profit: -15000, totalR: -1, closingBalance: 85000, status: "breach" }],
+};
+assert.doesNotMatch(sections.header(displayModel), /acct-status|挑戰規則設定/);
+assert.doesNotMatch(sections.daily(displayModel), /違規|<th>狀態/);
+displayModel.rules.phase = "challenge";
+assert.match(sections.header(displayModel), /已違反規則/);
+assert.match(sections.daily(displayModel), /違規/);
 
 console.log("Account overview tests passed");

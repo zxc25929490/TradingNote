@@ -106,12 +106,15 @@
   let excluded = new Set(); // trades the user unticked in the preview
   let lastSelection = [];
 
-  const allBatches = () => (typeof liveBatches !== "undefined" ? liveBatches : []);
+  const allBatches = () => (typeof accountBatches === "function" ? accountBatches() : (typeof liveBatches !== "undefined" ? liveBatches : []));
   const tradesIn = (batchId) => trades.filter((trade) => batchOf(trade) === batchId);
   const fingerprint = (trade, batchId) => smartTradeFingerprint({ ...trade, batchId });
 
   function snapshot(label) {
+    pendingChangeLabel = label;
     undoSnapshot = {
+      accountId: activeAccountId,
+      domain: structuredClone(accountDomain()),
       label,
       localTrades: JSON.parse(JSON.stringify(localTrades)),
       deletedTrades: [...deletedTrades],
@@ -122,15 +125,20 @@
   function commit(message) {
     saveLocalTrades();
     saveLiveBatches();
+    if (undoSnapshot && !undoSnapshot.changes) undoSnapshot.changes = accountBook.diff(undoSnapshot.domain, accountDomain());
     refreshAfterDataChange();
     excluded = new Set();
     renderBreakpointManager(message);
   }
   function undo() {
     if (!undoSnapshot) return;
-    localTrades = undoSnapshot.localTrades;
-    deletedTrades = new Set(undoSnapshot.deletedTrades);
-    liveBatches = undoSnapshot.liveBatches;
+    let restored;
+    try { restored = accountBook.undo(accountDomain(), undoSnapshot.changes); }
+    catch (error) { showToast(error.message, "error"); return; }
+    localTrades = restored.local;
+    deletedTrades = new Set(restored.deleted);
+    liveBatches = restored.batches;
+    pendingChangeLabel = `復原：${undoSnapshot.label}`;
     activeLiveBatch = undoSnapshot.activeLiveBatch;
     const label = undoSnapshot.label;
     undoSnapshot = null;
@@ -238,7 +246,7 @@
       if (!name) return;
       target = `live-${Date.now()}`;
       snapshot(`${op === "move" ? "移動" : "複製"} ${chosen.length} 筆到「${name.trim()}」`);
-      liveBatches.push({ id: target, name: name.trim(), createdAt: isoDate(new Date()) });
+      liveBatches.push({ accountId: activeAccountId, id: target, name: name.trim(), createdAt: isoDate(new Date()) });
     } else {
       const targetName = allBatches().find((batch) => batch.id === target)?.name || "";
       const verb = { delete: "刪除", move: `移動到「${targetName}」`, copy: `複製到「${targetName}」` }[op];
@@ -287,7 +295,7 @@
     deletedTrades = result.deletedTrades;
     const index = liveBatches.findIndex((item) => item.id === id);
     liveBatches = liveBatches.filter((item) => item.id !== id);
-    if (activeLiveBatch === id) activeLiveBatch = liveBatches[Math.min(index, liveBatches.length - 1)].id;
+    if (activeLiveBatch === id) activeLiveBatch = allBatches()[0].id;
     populateLiveBatchOptions();
     commit(`已刪除斷點「${batch.name}」。`);
   }
@@ -296,13 +304,14 @@
     const name = window.prompt("新斷點名稱", `實盤斷點 ${allBatches().length + 1}`);
     if (!name || !name.trim()) return;
     snapshot(`新增斷點「${name.trim()}」`);
-    liveBatches.push({ id: `live-${Date.now()}`, name: name.trim(), createdAt: isoDate(new Date()) });
+    liveBatches.push({ accountId: activeAccountId, id: `live-${Date.now()}`, name: name.trim(), createdAt: isoDate(new Date()) });
     populateLiveBatchOptions();
     commit(`已建立「${name.trim()}」。`);
   }
 
   function renderBreakpointManager(message = "") {
     if (!$("#bpmRows") || typeof trades === "undefined") return;
+    if (undoSnapshot?.accountId !== activeAccountId) undoSnapshot = null;
     bind();
     renderList();
     syncControls();

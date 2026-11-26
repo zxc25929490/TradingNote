@@ -42,8 +42,16 @@
     return { ...stats, needed, target: needed ?? Math.max(minimum, stats.n), state };
   }
 
+  // replayR is the maximum R the replay reached; compare against what the partial-exit plan would have
+  // realised from it (as the analysis system does). A "no entry" replay is not a pair.
+  const realizedReplay = (value) => {
+    const realized = Number(root.TradingNotePartialExit?.realizedR?.(Number(value)));
+    return Number.isFinite(realized) ? realized : Number(value);
+  };
   function pairedRow(liveTrades) {
-    const diffs = liveTrades.filter((trade) => finite(trade.r) && finite(trade.replayR)).map((trade) => Number(trade.r) - Number(trade.replayR));
+    const diffs = liveTrades
+      .filter((trade) => finite(trade.r) && finite(trade.replayR) && trade.replayDecision !== "skip")
+      .map((trade) => Number(trade.r) - realizedReplay(trade.replayR));
     const stats = describe(diffs);
     const target = stats.n >= 5 ? neededFor(stats.sd, 0.2, [15, 300]) ?? 15 : 30;
     let state = stats.n ? "collecting" : "none";

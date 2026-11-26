@@ -29,11 +29,15 @@ function extractFunction(name) {
   throw new Error(`Unterminated function ${name}`);
 }
 
-const sandbox = { console };
+await import("../account-book.js");
+const sandbox = { console, accountBook: globalThis.TradingNoteAccountBook };
 vm.createContext(sandbox);
 vm.runInContext(`
   const ALL_LIVE_BATCH_ID = "live-all";
   var activeLiveBatch = ALL_LIVE_BATCH_ID;
+  var activeAccountId = "account-default";
+  var liveBatches = [{ id: "A", accountId: "account-default" }, { id: "B", accountId: "account-default" }];
+  ${extractFunction("accountTrades")}
   var trades = [
     { batchId: "A", externalId: "MT4:1", date: "2026-08-01", pair: "NAS100", profit: 100 },
     { batchId: "B", externalId: "MT4:1", date: "2026-08-01", pair: "NAS100", profit: 100 },
@@ -51,6 +55,9 @@ vm.runInContext(`
 assert.equal(sandbox.tradesForActiveView().length, 2, "完整紀錄應跨斷點彙總並去除同一交易副本");
 sandbox.activeLiveBatch = "B";
 assert.equal(sandbox.tradesForActiveView().length, 2, "一般斷點只顯示自己的交易");
+
+sandbox.trades = [{localId:"manual-1",batchId:"A",date:"2026-01-01",profit:100}, {localId:"manual-2",batchId:"A",date:"2026-01-01",profit:100}, {localId:"copy",copiedFrom:"manual-1",batchId:"B",date:"2026-01-01",profit:100}];
+assert.equal(sandbox.uniqueAcrossLiveBatches().length, 2, "separate manual trades count twice; explicit historical copies count once");
 
 const monthlySource = extractFunction("getMonthlyRows");
 const monthItemsSource = extractFunction("tradesForMonth");

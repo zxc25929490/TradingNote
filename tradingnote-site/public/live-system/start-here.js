@@ -76,7 +76,7 @@
 
   // The fixed routine: which page answers which question, in the order you would use them.
   const WORKFLOW = [
-    { step: "盤前", question: "今天可以做嗎？能做多大？", links: [["交易檢查", { page: "checklist" }], ["風控計算", { page: "calculator" }], ["挑戰目標", { page: "objectives" }]] },
+    { step: "盤前", question: "今天可以做嗎？能做多大？", links: [["交易檢查", { page: "checklist" }], ["風控計算", { page: "calculator" }], ["帳戶設定", { page: "objectives" }]] },
     { step: "盤後", question: "今天做得對不對？", links: [["記錄交易", { command: "add-trade" }], ["實盤復盤", { href: "../review-system/index.html#queue" }]] },
     { step: "每週", question: "這週表現和錯誤在哪？", links: [["週月績效", { page: "period" }], ["改善追蹤", { href: "../review-system/index.html#loop" }], ["深度分析", { page: "analytics" }]] },
     { step: "每月", question: "策略還有優勢嗎？", links: [["進階統計", { page: "advanced-stats" }], ["差異分析", { href: "../analysis-system/index.html" }], ["歷史回測", { href: "../research-system/index.html" }]] },

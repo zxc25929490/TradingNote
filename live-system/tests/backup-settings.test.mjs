@@ -37,6 +37,7 @@ vm.runInContext(`
   const APP_STORAGE_PREFIXES=["tradingnote.","trading-research.","trs."];
   const STRUCTURED_BACKUP_KEYS=new Set(["tradingnote.localTrades","trs.trades"]);
   const REPLAY_SESSIONS_KEY="tradingnote.replaySessions.v1";
+  const HISTORY_KEY="tradingnote.changeHistory.v1";
   ${extractFunction("appStorageSnapshot")}
   ${extractFunction("mergeReplaySessions")}
   ${extractFunction("restoreAuxiliaryStorage")}
@@ -60,6 +61,6 @@ sandbox.restoreAuxiliaryStorage({ "tradingnote.analysisTolerance": "0.5" }, "rep
 assert.equal(localStorage.getItem("tradingnote.analysisTolerance"), "0.5");
 assert.equal(localStorage.getItem("tradingnote.futurePreference"), null);
 
-assert.match(source, /version: 5/);
+assert.match(source, /version: 6/);
 assert.match(source, /storage: appStorageSnapshot\(\)/);
 console.log("Full backup settings tests passed");

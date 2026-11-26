@@ -1,9 +1,10 @@
-// 帳戶總覽: prop-firm style account dashboard. Rendering only; the numbers come from
-// buildAccountOverview() in app.js, which uses the same rules as the 挑戰目標 page.
+// 帳戶總覽: general account performance, with optional challenge rules.
+// Numbers come from buildAccountOverview() in app.js.
 (function (root) {
   const esc = (value) => String(value ?? "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[c]);
   const num = (value) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
-  const money = (value, digits = 2) => (num(value) === null ? "—" : `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`);
+  let currency = "USD";
+  const money = (value, digits = 2) => (num(value) === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value));
   const signedMoney = (value) => (num(value) === null ? "—" : `${value > 0 ? "+" : ""}${money(value)}`);
   const signedPct = (value, digits = 2) => (num(value) === null ? "—" : `${value > 0 ? "+" : ""}${value.toFixed(digits)}%`);
   const rText = (value) => (num(value) === null ? "—" : `${value > 0 ? "+" : ""}${Number(value).toFixed(2)}R`);
@@ -26,7 +27,7 @@
     const sum = (values) => values.reduce((total, value) => total + value, 0);
     let peak = model.initial;
     let maxDrawdown = 0;
-    for (const point of model.balancePoints) {
+    for (const point of model.performancePoints || model.balancePoints) {
       peak = Math.max(peak, point.balance);
       maxDrawdown = Math.max(maxDrawdown, peak - point.balance);
     }
@@ -67,7 +68,7 @@
           <h2>${esc(model.rules.name || "我的交易帳戶")}</h2>
           <div class="acct-chips">
             ${challenge ? `<span class="acct-status ${status[0]}">${status[1]}</span>` : ""}
-            ${challenge && phase ? `<span class="acct-chip">${esc(phase)}</span>` : ""}
+            ${challenge && phase ? `<span class="acct-chip">${esc(phase)}</span>` : `<span class="acct-chip">一般帳戶</span>`}
             <span class="acct-chip">初始資金 ${money(model.initial, 0)}</span>
             <span class="acct-chip">${first ? `${esc(first)} – ${esc(last)}` : "尚無交易"}</span>
           </div>
@@ -87,10 +88,10 @@
     const profitPct = model.initial ? (model.stats.totalProfit / model.initial) * 100 : null;
     const kpi = (label, value, note, cls = "") => `<div class="acct-kpi"><span>${label}</span><strong class="${cls}">${value}</strong><small>${note}</small></div>`;
     return `<section class="acct-kpis">
-      ${kpi("帳戶餘額", money(model.currentBalance), `起始 ${money(model.initial, 0)}`)}
-      ${kpi("累計損益", signedMoney(model.stats.totalProfit), signedPct(profitPct), tone(model.stats.totalProfit))}
+      ${kpi("帳戶餘額", money(model.currentBalance), `初始 ${money(model.initial, 0)} · 淨入出金 ${signedMoney(model.netCash || 0)}`)}
+      ${kpi("累計損益", signedMoney(model.stats.totalProfit), `${signedPct(profitPct)} · 損益／初始資金`, tone(model.stats.totalProfit))}
       ${kpi("最近交易日損益", latest ? signedMoney(latest.profit) : "—", latest ? `${esc(latest.date)} · ${latest.count} 筆` : "尚無交易", latest ? tone(latest.profit) : "")}
-      ${kpi("最大回撤", extra.maxDrawdown ? `-${money(extra.maxDrawdown)}` : money(0), `${extra.maxDrawdownPct === null ? "—" : `-${extra.maxDrawdownPct.toFixed(2)}%`} · 以結算餘額計`, extra.maxDrawdown ? "neg" : "")}
+      ${kpi("最大回撤", extra.maxDrawdown ? `-${money(extra.maxDrawdown)}` : money(0), `${extra.maxDrawdownPct === null ? "—" : `-${extra.maxDrawdownPct.toFixed(2)}%`} · 已排除入出金`, extra.maxDrawdown ? "neg" : "")}
       ${kpi("勝率", model.stats.decided ? `${model.stats.winRate.toFixed(1)}%` : "—", `${model.stats.wins || 0} 勝 / ${model.stats.decided || 0} 筆有結果`)}
     </section>`;
   }
@@ -123,8 +124,8 @@
   // Normal (non-challenge) accounts: how the account itself is doing, no external rules.
   function accountHealth(model) {
     const days = model.days;
-    const peak = Math.max(model.initial, ...model.balancePoints.map((point) => point.balance));
-    const fromPeak = model.currentBalance - peak;
+    const peak = Math.max(model.initial, ...(model.performancePoints || model.balancePoints).map((point) => point.balance));
+    const fromPeak = model.initial + model.stats.totalProfit - peak;
     const lastDate = days.at(-1)?.date;
     const dayNumber = (date) => Date.parse(`${date}T00:00:00Z`) / 86400000;
     const sumSince = (span) => (lastDate ? days.filter((day) => dayNumber(lastDate) - dayNumber(day.date) < span).reduce((sum, day) => sum + day.profit, 0) : null);
@@ -137,7 +138,7 @@
     return `<article class="acct-card">
       <div class="acct-card-head"><h3>帳戶概況</h3><span class="acct-muted">${days.length} 個交易日</span></div>
       <ul class="acct-objectives">
-        ${row("距離歷史高點", `高點 ${money(peak)}`, fromPeak < 0 ? `${money(fromPeak)}（${((fromPeak / peak) * 100).toFixed(2)}%）` : "位於高點", fromPeak < 0 ? "neg" : "pos")}
+        ${row("距離績效高點", `排除入出金 · 高點 ${money(peak)}`, fromPeak < 0 ? `${money(fromPeak)}（${((fromPeak / peak) * 100).toFixed(2)}%）` : "位於高點", fromPeak < 0 ? "neg" : "pos")}
         ${row("本月損益", month ? `${esc(month)}` : "尚無交易", signedMoney(monthProfit), tone(monthProfit))}
         ${row("近 30 天損益", lastDate ? `至 ${esc(lastDate)}` : "尚無交易", signedMoney(sumSince(30)), tone(sumSince(30)))}
         ${row("獲利日比例", `${greenDays} / ${days.length} 天收紅`, days.length ? `${((greenDays / days.length) * 100).toFixed(0)}%` : "—")}
@@ -181,12 +182,12 @@
     return `<article class="acct-card">
       <div class="acct-card-head"><h3>每日摘要</h3><a class="acct-link" href="#period">週月績效 →</a></div>
       ${days.length ? `<div class="acct-table-wrap"><table class="acct-table">
-        <thead><tr><th>日期</th><th class="num">筆數</th><th class="num">手數</th><th class="num">損益</th><th class="num">R</th><th class="num">結算餘額</th><th>狀態</th></tr></thead>
+        <thead><tr><th>日期</th><th class="num">筆數</th><th class="num">手數</th><th class="num">損益</th><th class="num">R</th><th class="num">結算餘額</th>${isChallenge(model) ? "<th>狀態</th>" : ""}</tr></thead>
         <tbody>${days.map((day) => `<tr data-day="${esc(day.date)}" tabindex="0" class="acct-clickable">
           <td>${esc(day.date)}</td><td class="num">${day.count}</td><td class="num">${day.lots.toFixed(2)}</td>
           <td class="num ${tone(day.profit)}">${signedMoney(day.profit)}</td><td class="num ${tone(day.totalR)}">${rText(day.totalR)}</td>
           <td class="num">${money(day.closingBalance)}</td>
-          <td><span class="acct-dot ${day.status}"></span>${label[day.status] || ""}</td></tr>`).join("")}</tbody></table></div>`
+          ${isChallenge(model) ? `<td><span class="acct-dot ${day.status}"></span>${label[day.status] || ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
         : `<p class="acct-empty">尚無交易日。</p>`}
     </article>`;
   }
@@ -242,7 +243,7 @@
     const stat = (label, value, cls = "") => `<div><span>${label}</span><b class="${cls}">${value}</b></div>`;
     return `<section class="acct-day" aria-label="${esc(day.date)} 交易明細">
       <div class="acct-day-head">
-        <div><h4>${esc(day.date)}（${weekday}）</h4><span class="acct-muted">開盤餘額 ${money(day.startBalance)} → 收盤 ${money(day.closingBalance)}</span></div>
+        <div><h4>${esc(day.date)}（${weekday}）</h4><span class="acct-muted">開盤餘額 ${money(day.startBalance)} → 收盤 ${money(day.closingBalance)}${day.cashChange ? ` · 當日資金異動 ${signedMoney(day.cashChange)}` : ""}</span></div>
         <div class="acct-day-nav">
           <button type="button" data-day-step-dir="prev" ${previous ? `data-day-step="${esc(previous.date)}"` : "disabled"} aria-label="前一個交易日">‹</button>
           <button type="button" data-day-step-dir="next" ${next ? `data-day-step="${esc(next.date)}"` : "disabled"} aria-label="下一個交易日">›</button>
@@ -339,7 +340,7 @@
     }
     const peak = Math.max(model.initial, ...model.balancePoints.map((point) => point.balance));
     const refs = isBalance
-      ? (isChallenge(model)
+      ? (isChallenge(model) && !model.cashflows?.length
         ? [
           { value: model.initial, label: "初始資金", color: color("--acct-muted") },
           { value: model.initial + model.targetAmount, label: "獲利目標", color: color("--acct-pos") },
@@ -363,7 +364,7 @@
     const bottom = 26;
     const x = (index) => left + (index / (values.length - 1)) * (width - left - right);
     const y = (value) => top + (1 - (value - low) / (high - low)) * (height - top - bottom);
-    const label = (value) => (isBalance ? `$${Math.round(value).toLocaleString("en-US")}` : `${value.toFixed(1)}R`);
+    const label = (value) => (isBalance ? money(value, 0) : `${value.toFixed(1)}R`);
 
     // grid + y axis
     ctx.font = "11px Inter, system-ui, sans-serif";
@@ -446,10 +447,13 @@
   let geometry = null;
   function render(container, model) {
     lastModel = model;
+    currency = model.currency || "USD";
     const extra = tradeStats(model);
     container.innerHTML = `<div class="acct">
       ${header(model)}
+      <p class="acct-muted">帳戶餘額涵蓋本帳戶全部斷點並排除歷史副本重複計算，不受下方交易篩選影響。金額以 ${esc(currency)} 計，含已登記資金異動，不含未平倉浮動損益。</p>
       ${kpis(model, extra)}
+      ${model.filteredStats ? `<article class="acct-card"><div class="acct-card-head"><h3>所選交易績效</h3><span class="acct-muted">${esc(model.filteredLabel)} · ${model.filteredCount} 筆</span></div><p>淨損益 <strong class="${tone(model.filteredStats.totalProfit)}">${signedMoney(model.filteredStats.totalProfit)}</strong> · 累積 ${rText(model.filteredStats.totalR)} · 勝率 ${model.filteredStats.decided ? `${model.filteredStats.winRate.toFixed(1)}%` : "—"}</p><small class="acct-muted">商品、結果、日期等篩選只影響這組績效，不代表帳戶實際餘額。</small></article>` : ""}
       <div class="acct-grid main">
         <article class="acct-card chart">
           <div class="acct-card-head"><h3>${chartState.mode === "balance" ? "帳戶餘額" : "累積 R"}</h3>
@@ -457,7 +461,7 @@
               <button type="button" data-mode="balance" class="${chartState.mode === "balance" ? "on" : ""}">金額</button>
               <button type="button" data-mode="r" class="${chartState.mode === "r" ? "on" : ""}">R</button>
             </div></div>
-          <div class="acct-chart"><canvas aria-label="帳戶餘額曲線"></canvas><div class="acct-tooltip" hidden></div></div>
+          <p class="acct-muted">金額曲線含入出金；R 曲線與挑戰達成判定只計交易。若有資金異動，目標線請參考挑戰目標卡。</p><div class="acct-chart"><canvas aria-label="帳戶餘額曲線"></canvas><div class="acct-tooltip" hidden></div></div>
         </article>
         ${isChallenge(model) ? objectives(model) : accountHealth(model)}
       </div>

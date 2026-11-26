@@ -63,7 +63,7 @@ html[data-theme] body.sidebar-rail .sidebar .system-current { justify-content: c
 html[data-theme] body.sidebar-rail .sidebar .system-current :is(.nav-label, i) { display: none; }
 html[data-theme] body.sidebar-rail .sidebar .system-switcher a { justify-content: center; padding: 0; }
 html[data-theme] body.sidebar-rail :is(#nav, .sidebar nav) :is(a, button):not(.nav-group-toggle) { justify-content: center; gap: 0; padding: 0; }
-html[data-theme] body.sidebar-rail .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button) { justify-content: center; padding: 0; }
+html[data-theme] body.sidebar-rail .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button, .undo-row) { justify-content: center; padding: 0; }
 body.sidebar-rail .sidebar-footer .fx-switch-track { display: none; }
 html[data-theme] body.sidebar-rail .sidebar-footer .sync-status { justify-content: center; padding: 0; }
 body.sidebar-rail .sidebar-footer .sync-status button { display: none; }

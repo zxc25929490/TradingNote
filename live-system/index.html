@@ -6,13 +6,14 @@
     <script>try{if(sessionStorage.getItem('tradingnote.system-switching')==='1')document.documentElement.classList.add('system-transition-pending')}catch(_){}</script>
     <script>try{if(localStorage.getItem('tradingnote.effects')==='on')document.documentElement.classList.add('fx-on')}catch(_){}</script>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradingnote.theme')==='light'?'light':'dark'}catch(_){document.documentElement.dataset.theme='dark'}</script>
-  <script src="../shared/cloud-sync.js?v=20261030-1"></script>
+  <script src="../shared/cloud-sync.js?v=20261102-2"></script>
+  <script src="../shared/undo.js?v=20261117-3"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
     <title>TradingNote Analytics</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=20261029-7" />
+    <link rel="stylesheet" href="styles.css?v=20261103-1" />
     <link rel="stylesheet" href="income-goals.css?v=20261029-7" />
     <link rel="stylesheet" href="advanced-analytics.css?v=20261004-4" />
     <link rel="stylesheet" href="start-here.css?v=20261016-2" />
@@ -21,15 +22,15 @@
     <link rel="stylesheet" href="breakpoint-compare.css?v=20261030-3" />
     <link rel="stylesheet" href="mindset.css?v=20261030-2" />
     <link rel="stylesheet" href="trade-log.css?v=20261030-4" />
-    <link rel="stylesheet" href="trade-detail.css?v=20261030-1" />
+    <link rel="stylesheet" href="trade-detail.css?v=20261105-1" />
     <link rel="stylesheet" href="sample-health.css?v=20261030-1" />
     <link rel="stylesheet" href="breakpoint-manager.css?v=20261030-4" />
     <link rel="stylesheet" href="effects.css?v=20261029-7" />
     <link rel="stylesheet" href="../shared/system-transition.css?v=20261029-7" />
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
-  <link rel="stylesheet" href="../shared/sidebar.css?v=20261030-2">
+  <link rel="stylesheet" href="../shared/sidebar.css?v=20261117-1">
   <link rel="stylesheet" href="responsive.css?v=20261030-2">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261030-3">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261117-1">
   </head>
   <body>
     <aside class="sidebar">
@@ -58,7 +59,7 @@
         <a href="#breakpoints" data-page-link="breakpoints"><span aria-hidden="true">⊞</span>斷點管理</a>
         <span class="nav-section-title">目標規劃</span>
         <a href="#income-goals" data-page-link="income-goals"><span aria-hidden="true">◎</span>收入目標</a>
-        <a href="#objectives" data-page-link="objectives"><span aria-hidden="true">◉</span>挑戰目標</a>
+        <a href="#objectives" data-page-link="objectives"><span aria-hidden="true">◉</span>帳戶設定</a>
       </nav>
     </aside>
 
@@ -69,6 +70,8 @@
           <h1 id="pageTitle">交易績效儀表板</h1>
         </div>
         <div class="actions">
+          <label class="live-batch-picker account-picker"><small>目前帳戶</small><select id="accountSelect" aria-label="選擇帳戶"></select></label>
+          <button id="newAccountButton" type="button" class="ghost-button">＋帳戶</button>
           <div class="live-batch-control" id="liveBatchControl">
             <label class="live-batch-picker">
               <small>目前實盤斷點</small>
@@ -274,8 +277,8 @@
         <section class="objective-hero panel">
           <div>
             <p class="eyebrow">ACCOUNT METRIX</p>
-            <h2>挑戰帳戶控制台</h2>
-            <p>即時計算獲利目標、每日虧損、最大虧損、交易日與一致性。</p>
+            <h2 id="accountSettingsTitle">帳戶設定</h2>
+            <p id="accountSettingsDescription">紀錄帳戶資金與交易績效；挑戰規則可依需求啟用。</p>
           </div>
           <span id="challengeStatus" class="challenge-status">設定中</span>
         </section>
@@ -284,32 +287,41 @@
           <section class="panel">
             <div class="panel-heading">
               <div>
-                <h2>帳戶規則</h2>
-                <p>可依不同 Prop Firm 與挑戰方案自行調整。</p>
+                <h2>帳戶資料</h2>
+                <p>設定帳戶名稱、類型與初始資金。挑戰帳戶可另外設定規則。</p>
               </div>
             </div>
             <form id="accountRulesForm" class="rules-form">
-              <label>帳戶名稱 <input id="accountNameInput" type="text" maxlength="40" value="FTMO Challenge" /></label>
-              <label>帳戶階段
-                <select id="accountPhaseInput">
-                  <option value="personal">一般帳戶（不套用挑戰規則）</option>
-                  <option value="challenge">Challenge</option>
-                  <option value="verification">Verification</option>
-                  <option value="funded">Funded</option>
-                </select>
-              </label>
-              <label>初始資金 <input id="initialBalanceInput" type="number" min="1" step="1000" value="100000" /></label>
-              <label>獲利目標 % <input id="profitTargetInput" type="number" min="0" max="100" step="0.1" value="10" /></label>
-              <label>每日最大虧損 % <input id="dailyLossInput" type="number" min="0.1" max="100" step="0.1" value="5" /></label>
-              <label>總最大虧損 % <input id="maxLossInput" type="number" min="0.1" max="100" step="0.1" value="10" /></label>
-              <label>最低交易日 <input id="minimumDaysInput" type="number" min="0" max="100" value="4" /></label>
-              <label>最大虧損模式
-                <select id="lossModeInput">
-                  <option value="static">固定基準</option>
-                  <option value="trailing">日結餘額追蹤</option>
-                </select>
-              </label>
-              <button class="primary-button full" type="submit">儲存帳戶規則</button>
+              <fieldset class="rules-section">
+                <legend>基本資料</legend>
+                <label class="full">帳戶名稱 <input id="accountNameInput" type="text" maxlength="40" value="我的交易帳戶" /></label>
+                <label class="full">帳戶類型
+                  <select id="accountPhaseInput">
+                    <option value="personal">一般帳戶（不套用挑戰規則）</option>
+                    <option value="challenge">挑戰階段</option>
+                    <option value="verification">驗證階段</option>
+                    <option value="funded">資金帳戶（套用規則）</option>
+                  </select>
+                </label>
+                <label>帳戶幣別
+                  <select id="accountCurrencyInput"><option>USD</option><option>TWD</option><option>EUR</option><option>GBP</option><option>JPY</option></select>
+                </label>
+                <label>初始資金 <input id="initialBalanceInput" type="number" min="1" step="0.01" value="100000" /></label>
+              </fieldset>
+              <fieldset id="challengeRulesFields" class="rules-section" hidden>
+                <legend>挑戰規則</legend>
+                <label>獲利目標 % <input id="profitTargetInput" type="number" min="0" max="100" step="0.1" value="10" /></label>
+                <label>每日最大虧損 % <input id="dailyLossInput" type="number" min="0.1" max="100" step="0.1" value="5" /></label>
+                <label>總最大虧損 % <input id="maxLossInput" type="number" min="0.1" max="100" step="0.1" value="10" /></label>
+                <label>最低交易日 <input id="minimumDaysInput" type="number" min="0" max="100" value="4" /></label>
+                <label class="full">最大虧損模式
+                  <select id="lossModeInput">
+                    <option value="static">固定基準</option>
+                    <option value="trailing">日結餘額追蹤</option>
+                  </select>
+                </label>
+              </fieldset>
+              <button class="primary-button full" type="submit">儲存帳戶設定</button>
             </form>
           </section>
 
@@ -328,6 +340,8 @@
             </section>
           </section>
         </section>
+
+        <div id="accountToolsPanels"></div>
 
         <section class="objective-secondary">
           <section class="panel">
@@ -1074,6 +1088,17 @@
       </form>
     </dialog>
 
+    <dialog id="newAccountDialog" aria-labelledby="newAccountTitle">
+      <form id="newAccountForm" class="rules-form">
+        <h2 id="newAccountTitle" class="full">新增帳戶</h2>
+        <p class="full">每個帳戶獨立紀錄本金、資金流水與交易；策略斷點保留在帳戶之下。</p>
+        <label>帳戶名稱<input name="name" required maxlength="40" /></label>
+        <label>幣別<select name="currency"><option>USD</option><option>TWD</option><option>EUR</option><option>GBP</option><option>JPY</option></select></label>
+        <label>初始資金<input name="initial" type="number" required min="1" step="0.01" value="100000" /></label>
+        <div class="modal-actions full"><button type="button" id="cancelNewAccount" class="ghost-button">取消</button><button class="primary-button" type="submit">建立帳戶</button></div>
+      </form>
+    </dialog>
+
     <dialog id="detailDrawer" class="trade-detail-dialog" aria-labelledby="tradeDetailTitle">
       <div class="trade-detail-tools">
         <button type="button" class="trade-detail-step" data-detail-step="-1" title="上一筆（←）" aria-label="上一筆">‹</button>
@@ -1092,14 +1117,16 @@
     <script src="../shared/stats.js?v=20261016-1"></script>
     <script src="advanced-analytics.js?v=20261016-1"></script>
     <script src="start-here.js?v=20261016-1"></script>
-    <script src="account-overview.js?v=20261029-5"></script>
+    <script src="account-book.js?v=20261102-1"></script>
+    <script src="account-tools.js?v=20261102-1"></script>
+    <script src="account-overview.js?v=20261102-2"></script>
     <script src="tp-analysis.js?v=20260828-9"></script>
     <script src="income-goals.js?v=20260919-1"></script>
-    <script src="breakpoint-compare.js?v=20261031-1"></script>
+    <script src="breakpoint-compare.js?v=20261102-1"></script>
     <script src="mindset.js?v=20261030-2"></script>
-    <script src="sample-health.js?v=20261030-1"></script>
-    <script src="breakpoint-manager.js?v=20261030-1"></script>
-    <script src="app.js?v=20261030-8"></script>
+    <script src="sample-health.js?v=20261105-1"></script>
+    <script src="breakpoint-manager.js?v=20261102-1"></script>
+    <script src="app.js?v=20261117-1"></script>
     <script src="effects.js?v=20261029-1"></script>
     <script src="../shared/sidebar.js?v=20261030-2"></script>
     <script src="responsive.js?v=20261017-1"></script>

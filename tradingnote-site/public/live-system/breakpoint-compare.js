@@ -118,7 +118,7 @@
   }
 
   function availableGroups() {
-    const live = (typeof liveBatches !== "undefined" ? liveBatches : []).map((batch) => ({
+    const live = (typeof accountBatches === "function" ? accountBatches() : (typeof liveBatches !== "undefined" ? liveBatches : [])).map((batch) => ({
       id: `live:${batch.id}`,
       label: batch.name,
       kind: "live",

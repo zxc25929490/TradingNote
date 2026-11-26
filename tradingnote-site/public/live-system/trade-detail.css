@@ -114,3 +114,8 @@ html[data-theme] .trade-detail-foot .danger-button { margin-right: auto; border:
   .trade-detail-grid section + section { margin-top: 16px; }
   html[data-theme] .trade-detail-foot { margin: 16px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
 }
+
+/* Link into the analysis system's gap findings (差異紀錄) for this trade. */
+html[data-theme] .trade-detail-foot .trade-detail-finding { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--tn-border-strong); border-radius: 8px; color: var(--tn-ink-2); font-size: 13px; text-decoration: none; }
+html[data-theme] .trade-detail-foot .trade-detail-finding:hover { border-color: var(--tn-accent); color: var(--tn-ink); }
+html[data-theme] .trade-detail-foot .trade-detail-finding + .danger-button { margin-right: auto; }

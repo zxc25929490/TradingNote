@@ -5,6 +5,14 @@ const LIVE_BATCH_KEY = "tradingnote.liveBatches";
 const LIVE_ACTIVE_BATCH_KEY = "tradingnote.activeLiveBatch";
 const ALL_LIVE_BATCH_ID = "live-all";
 const ACCOUNT_RULES_KEY = "tradingnote.accountRules";
+const ACCOUNTS_KEY = "tradingnote.accounts.v1";
+const CASHFLOWS_KEY = "tradingnote.cashflows.v1";
+const ACTIVE_ACCOUNT_KEY = "tradingnote.activeAccount.v1";
+const HISTORY_KEY = "tradingnote.changeHistory.v1";
+const accountBook = window.TradingNoteAccountBook;
+let accountHistoryReady = false;
+let lastPersistedDomain = null;
+let pendingChangeLabel = "更新交易與斷點";
 const STRATEGY_VERSIONS_KEY = "tradingnote.strategyVersions.v1";
 const THEME_KEY = "tradingnote.theme";
 const RESEARCH_TRADE_KEY = "trading-research.trades.v1";
@@ -16,7 +24,7 @@ const LEGACY_RESEARCH_ACTIVE_BATCH_KEY = "trs.activeBatch";
 const APP_STORAGE_PREFIXES = ["tradingnote.", "trading-research.", "trs."];
 const STRUCTURED_BACKUP_KEYS = new Set([
   STORAGE_KEY, DELETED_KEY, LIVE_BATCH_KEY, LIVE_ACTIVE_BATCH_KEY,
-  ACCOUNT_RULES_KEY, STRATEGY_VERSIONS_KEY, RESEARCH_TRADE_KEY,
+  ACCOUNT_RULES_KEY, ACCOUNTS_KEY, CASHFLOWS_KEY, ACTIVE_ACCOUNT_KEY, STRATEGY_VERSIONS_KEY, RESEARCH_TRADE_KEY,
   RESEARCH_RULE_KEY, LEGACY_RESEARCH_TRADE_KEY, LEGACY_RESEARCH_RULE_KEY,
   LEGACY_RESEARCH_BATCH_KEY, LEGACY_RESEARCH_ACTIVE_BATCH_KEY,
 ]);
@@ -43,10 +51,17 @@ let localTrades = loadLocalTrades();
 let deletedTrades = loadDeletedTrades();
 let liveBatches = loadLiveBatches();
 let activeLiveBatch = loadActiveLiveBatch();
-let trades = mergeTrades();
+
 let currentDetailId = null;
 let toastTimer = null;
 let accountRules = loadAccountRules();
+let accounts = loadAccounts(accountRules);
+let cashflows = storedArray(CASHFLOWS_KEY);
+let activeAccountId = localStorage.getItem(ACTIVE_ACCOUNT_KEY) || accountBook.DEFAULT_ID;
+if (!accounts.some((account) => account.id === activeAccountId)) activeAccountId = accounts[0].id;
+accountRules = { ...activeAccount().rules };
+liveBatches = liveBatches.map((batch) => ({ ...batch, accountId: batch.accountId || accountBook.DEFAULT_ID }));
+let trades = mergeTrades();
 let strategyVersions = loadStrategyVersions();
 let selectedPeriodMonth = monthKey(new Date());
 let selectedPeriodWeekStart = null;
@@ -245,7 +260,7 @@ const checklist = [
 const pageTitles = {
   account: "帳戶總覽",
   dashboard: "今日待辦與快照",
-  objectives: "挑戰目標與風險",
+  objectives: "帳戶設定與規則",
   "income-goals": "收入目標",
   analytics: "深度數據分析",
   "advanced-stats": "進階統計：風險、出場、成本與交叉分析",
@@ -314,7 +329,11 @@ function loadActiveLiveBatch() {
 }
 
 function saveLiveBatches() {
-  localStorage.setItem(LIVE_BATCH_KEY, JSON.stringify(liveBatches));
+  liveBatches = liveBatches.map((batch) => ({ ...batch, accountId: batch.accountId || activeAccountId }));
+  for (const account of accounts) {
+    if (!liveBatches.some((batch) => batch.accountId === account.id)) liveBatches.push({ id: `live-${crypto.randomUUID()}`, name: "主要紀錄", accountId: account.id, createdAt: isoDate(new Date()) });
+  }
+  persistAccountDomain();
   localStorage.setItem(LIVE_ACTIVE_BATCH_KEY, activeLiveBatch);
 }
 
@@ -328,15 +347,30 @@ function isAllLiveView() {
 }
 
 function uniqueAcrossLiveBatches(items = trades) {
+  // Broker IDs and explicit copy ancestry identify real trades. Two separately
+  // entered manual trades remain distinct even when every price and P/L matches.
+  const lookup = new Map();
+  for (const item of [...trades, ...items]) for (const id of [item.localId, item.baseKey]) if (id) lookup.set(String(id), item);
+  const identity = (trade, seen = new Set()) => {
+    if (trade.externalId || trade.ticket != null) return tradeIdentityFingerprint(trade);
+    if (trade.accountTradeId) return trade.accountTradeId;
+    if (trade.copiedFrom) {
+      const reference = String(trade.copiedFrom);
+      if (!seen.has(reference) && lookup.has(reference)) { seen.add(reference); return identity(lookup.get(reference), seen); }
+      return `record:${reference}`;
+    }
+    return trade.localId || trade.baseKey ? `record:${trade.localId || trade.baseKey}` : tradeIdentityFingerprint(trade);
+  };
   const unique = new Map();
   for (const trade of items) {
-    const key = tradeIdentityFingerprint(trade);
+    const key = `${accountBook.accountOf(trade, liveBatches)}::${identity(trade)}`;
     if (key) unique.set(key, trade);
   }
   return [...unique.values()];
 }
 
 function tradesForActiveView(items = trades) {
+  items = accountTrades(items);
   if (isAllLiveView()) return uniqueAcrossLiveBatches(items);
   return items.filter((trade) => (trade.batchId || "live-default") === activeLiveBatch);
 }
@@ -345,6 +379,75 @@ function requireWritableLiveBatch() {
   if (!isAllLiveView()) return true;
   showToast("完整紀錄是所有斷點的彙總檢視；請先切換到一個斷點再新增、匯入、編輯或刪除交易。", "error");
   return false;
+}
+
+function activeAccount() {
+  return accounts.find((account) => account.id === activeAccountId) || accounts[0];
+}
+
+function loadAccounts(legacyRules) {
+  const stored = storedArray(ACCOUNTS_KEY);
+  return stored.length ? stored : [{ id: accountBook.DEFAULT_ID, rules: { ...legacyRules, currency: "USD" } }];
+}
+
+function accountBatches() {
+  return liveBatches.filter((batch) => (batch.accountId || accountBook.DEFAULT_ID) === activeAccountId);
+}
+
+function accountTrades(items = trades) {
+  return items.filter((trade) => accountBook.accountOf(trade, liveBatches) === activeAccountId);
+}
+
+function accountDomain() {
+  return { local: localTrades, batches: liveBatches, deleted: [...deletedTrades], accounts, flows: cashflows };
+}
+
+function persistAccountDomain() {
+  const keys = { local: STORAGE_KEY, batches: LIVE_BATCH_KEY, deleted: DELETED_KEY, accounts: ACCOUNTS_KEY, flows: CASHFLOWS_KEY };
+  let next = accountDomain();
+  const before = Object.fromEntries(Object.entries(keys).map(([section, key]) => [section, storedArray(key)]));
+  if (accountHistoryReady && lastPersistedDomain) {
+    next = accountBook.rebase(lastPersistedDomain, next, before);
+    localTrades = next.local; liveBatches = next.batches; deletedTrades = new Set(next.deleted); accounts = next.accounts; cashflows = next.flows;
+    if (accounts.some((account) => account.id === activeAccountId)) accountRules = { ...activeAccount().rules };
+  }
+  if (accountHistoryReady) {
+    const changes = accountBook.diff(before, next);
+    if (changes.length) {
+      const history = storedArray(HISTORY_KEY);
+      history.push({ id: crypto.randomUUID(), accountId: activeAccountId, at: new Date().toISOString(), label: pendingChangeLabel, changes });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    }
+  }
+  for (const [section, key] of Object.entries(keys)) {
+    const value = JSON.stringify(next[section]);
+    if (localStorage.getItem(key) !== value) localStorage.setItem(key, value);
+  }
+  lastPersistedDomain = structuredClone(next);
+  pendingChangeLabel = "更新交易與斷點";
+}
+
+function switchAccount(id) {
+  if (!accounts.some((account) => account.id === id)) return;
+  activeAccountId = id;
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY, id);
+  accountRules = { ...activeAccount().rules };
+  // Keep at least one breakpoint per account, including after restoring a backup.
+  if (!accountBatches().length) liveBatches.push({ id: `live-${crypto.randomUUID()}`, name: "主要紀錄", accountId: id, createdAt: isoDate(new Date()) });
+  activeLiveBatch = accountBatches()[0].id;
+  populateAccountRulesForm();
+  refreshAfterDataChange();
+  resetTradeForm();
+  window.renderBreakpointCompare?.();
+}
+
+// Older backups shipped a sample FTMO account. Treat that sample as a normal
+// account until the user explicitly chooses its type; preserve all numeric rules.
+function normalizeAccountRules(rules) {
+  if (!rules.accountTypeConfirmed && ["FTMO Challenge", "Challenge Account"].includes(rules.name)) {
+    return { ...rules, name: "我的交易帳戶", phase: "personal" };
+  }
+  return rules;
 }
 
 function loadAccountRules() {
@@ -359,7 +462,7 @@ function loadAccountRules() {
     lossMode: "static",
   };
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(ACCOUNT_RULES_KEY) || "{}") };
+    return normalizeAccountRules({ ...defaults, ...JSON.parse(localStorage.getItem(ACCOUNT_RULES_KEY) || "{}") });
   } catch {
     return defaults;
   }
@@ -420,11 +523,13 @@ function tradeAttributionTotal(trade) {
 }
 
 function saveLocalTrades() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(localTrades));
-  localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(deletedTrades)));
+  persistAccountDomain();
 }
 
 function saveAccountRules() {
+  activeAccount().rules = { ...accountRules };
+  pendingChangeLabel = "修改帳戶設定";
+  persistAccountDomain();
   localStorage.setItem(ACCOUNT_RULES_KEY, JSON.stringify(accountRules));
 }
 
@@ -434,6 +539,7 @@ function applyStoredTheme() {
 }
 
 function populateAccountRulesForm() {
+  document.querySelector("#accountCurrencyInput").value = accountRules.currency || "USD";
   els.accountNameInput.value = accountRules.name;
   els.accountPhaseInput.value = accountRules.phase;
   els.initialBalanceInput.value = accountRules.initialBalance;
@@ -442,20 +548,30 @@ function populateAccountRulesForm() {
   els.maxLossInput.value = accountRules.maxLossPercent;
   els.minimumDaysInput.value = accountRules.minimumDays;
   els.lossModeInput.value = accountRules.lossMode;
+  updateAccountRulesFields();
+}
+
+function updateAccountRulesFields() {
+  const challenge = els.accountPhaseInput.value !== "personal";
+  document.querySelector("#challengeRulesFields").hidden = !challenge;
+  for (const input of [els.profitTargetInput, els.dailyLossInput, els.maxLossInput, els.minimumDaysInput, els.lossModeInput]) {
+    input.closest("label").hidden = !challenge;
+    input.disabled = !challenge;
+  }
 }
 
 function populateLiveBatchOptions() {
-  if (activeLiveBatch !== ALL_LIVE_BATCH_ID && !liveBatches.some((batch) => batch.id === activeLiveBatch)) {
-    activeLiveBatch = liveBatches[0]?.id || "live-default";
+  if (activeLiveBatch !== ALL_LIVE_BATCH_ID && !accountBatches().some((batch) => batch.id === activeLiveBatch)) {
+    activeLiveBatch = accountBatches()[0]?.id || "live-default";
   }
-  const aggregateCount = uniqueAcrossLiveBatches().length;
-  els.liveBatch.innerHTML = `<option value="${ALL_LIVE_BATCH_ID}">完整紀錄（全部斷點 · ${aggregateCount}）</option>` + liveBatches.map((batch) => {
+  const aggregateCount = uniqueAcrossLiveBatches(accountTrades()).length;
+  els.liveBatch.innerHTML = `<option value="${ALL_LIVE_BATCH_ID}">完整紀錄（全部斷點 · ${aggregateCount}）</option>` + accountBatches().map((batch) => {
     const count = trades.filter((trade) => trade.batchId === batch.id).length;
-    return `<option value="${batch.id}">${batch.name}（${count}）</option>`;
+    return `<option value="${escapeHtml(batch.id)}">${escapeHtml(batch.name)}（${count}）</option>`;
   }).join("");
   els.liveBatch.value = activeLiveBatch;
   const activeCount = tradesForActiveView().length;
-  const canDelete = !isAllLiveView() && liveBatches.length > 1;
+  const canDelete = !isAllLiveView() && accountBatches().length > 1;
   els.deleteLiveBatch.disabled = !canDelete;
   els.moveTrades.disabled = isAllLiveView();
   els.newTrade.disabled = isAllLiveView();
@@ -470,7 +586,7 @@ function populateLiveBatchOptions() {
 
 function historicalTradeCandidates() {
   const seen = new Set();
-  return sortByDate(trades).filter((trade) => {
+  return sortByDate(accountTrades()).filter((trade) => {
     const key = tradeIdentityFingerprint(trade);
     if (!key || seen.has(key)) return false;
     seen.add(key);
@@ -540,7 +656,7 @@ function inheritLiveBreakpoint() {
   if (name === null || !name.trim()) return;
   const id = 'live-' + crypto.randomUUID();
   const copies = selected.map(trade => cloneTradeForBatch(trade, id));
-  liveBatches.push({ id, name: name.trim(), createdAt: isoDate(new Date()), inheritedFrom: source.id });
+  liveBatches.push({ id, accountId: activeAccountId, name: name.trim(), createdAt: isoDate(new Date()), inheritedFrom: source.id });
   localTrades.push(...copies);
   saveLocalTrades();
   activeLiveBatch = id;
@@ -560,7 +676,7 @@ function createLiveBatchFromDialog() {
     showToast("這個日期區間沒有可複製的歷史交易。", "error");
     return;
   }
-  liveBatches.push({ id, name, createdAt: isoDate(new Date()) });
+  liveBatches.push({ id, accountId: activeAccountId, name, createdAt: isoDate(new Date()) });
   if (selected.length) {
     localTrades.push(...selected.map((trade) => cloneTradeForBatch(trade, id)));
     saveLocalTrades();
@@ -587,7 +703,7 @@ function animateBatchControl() {
 function deleteActiveLiveBatch() {
   const batch = liveBatches.find((item) => item.id === activeLiveBatch);
   if (!batch) return;
-  if (liveBatches.length <= 1) {
+  if (accountBatches().length <= 1) {
     showToast("至少需要保留一個斷點。", "error");
     return;
   }
@@ -604,7 +720,7 @@ function deleteActiveLiveBatch() {
     .filter((trade) => trade.origin === "excel" && trade.baseKey)
     .forEach((trade) => deletedTrades.add(trade.baseKey));
   liveBatches = liveBatches.filter((item) => item.id !== batch.id);
-  activeLiveBatch = liveBatches[Math.min(deletedIndex, liveBatches.length - 1)]?.id || liveBatches[0].id;
+  activeLiveBatch = accountBatches()[0]?.id;
 
   saveLocalTrades();
   saveLiveBatches();
@@ -619,7 +735,7 @@ function addLiveBatch() {
   const name = window.prompt("請輸入新實盤斷點名稱", fallback);
   if (!name) return;
   const id = `live-${Date.now()}`;
-  liveBatches.push({ id, name: name.trim() || fallback, createdAt: isoDate(new Date()) });
+  liveBatches.push({ id, accountId: activeAccountId, name: name.trim() || fallback, createdAt: isoDate(new Date()) });
   activeLiveBatch = id;
   saveLiveBatches();
   populateLiveBatchOptions();
@@ -713,7 +829,10 @@ function mergeTrades() {
     ...localTrades.map((trade) => ({ ...enrichTradeFields(trade), origin: "local" })),
   ];
   const deduplicated = new Map();
-  for (const trade of consolidateMt4Trades(combined)) deduplicated.set(smartTradeFingerprint(trade), trade);
+  for (const trade of consolidateMt4Trades(combined)) {
+    const key = trade.localId && !trade.externalId && trade.ticket == null ? `${trade.batchId}::local:${trade.localId}` : smartTradeFingerprint(trade);
+    deduplicated.set(key, trade);
+  }
   return [...deduplicated.values()].map((trade, index) => ({ ...trade, id: index + 1 }));
 }
 
@@ -760,7 +879,7 @@ function updateTradeImagePreview(image = currentTradeImage) {
 function money(value) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency: accountRules.currency || "USD",
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -1395,7 +1514,7 @@ function computeDailySummaries(items) {
         : accountRules.initialBalance - maxLossAmount;
       const dailyLossAmount = accountRules.initialBalance * (accountRules.dailyLossPercent / 100);
       const dailyLossUsed = Math.abs(Math.min(0, lowestIntraday));
-      const status = dailyLossUsed > dailyLossAmount || startBalance + lowestIntraday < maxLossFloor
+      const status = accountRules.phase === "personal" ? "recorded" : dailyLossUsed > dailyLossAmount || startBalance + lowestIntraday < maxLossFloor
         ? "breach"
         : dailyLossUsed >= dailyLossAmount * 0.75
           ? "warning"
@@ -1459,18 +1578,25 @@ function evaluateObjectives(items) {
 function buildAccountOverview(items) {
   const sorted = sortByDate(items);
   const evaluation = evaluateObjectives(sorted);
-  const balancePoints = [{ date: sorted[0]?.date || "", balance: evaluation.initial }];
-  let running = evaluation.initial;
-  for (const trade of sorted) {
-    running += Number(trade.profit || 0);
-    balancePoints.push({ date: trade.date || "", balance: running, r: Number(trade.r) });
-  }
+  const flows = cashflows.filter((flow) => flow.accountId === activeAccountId && !flow.voidedAt);
+  const ledger = accountBook.ledger(evaluation.initial, sorted, flows);
   return {
     rules: { ...accountRules },
-    batchLabel: liveBatchLabel(activeLiveBatch),
+    batchLabel: `${accountRules.name} · 全部斷點`,
+    currency: accountRules.currency || "USD",
     trades: sorted,
-    balancePoints,
     ...evaluation,
+    balancePoints: ledger.points,
+    performancePoints: ledger.performancePoints,
+    currentBalance: ledger.balance,
+    netCash: ledger.netCash,
+    cashflows: flows,
+    days: evaluation.days.map((day) => ({
+      ...day,
+      startBalance: day.startBalance + flows.filter((flow) => flow.date < day.date).reduce((sum, flow) => sum + Number(flow.amount), 0),
+      cashChange: flows.filter((flow) => flow.date === day.date).reduce((sum, flow) => sum + Number(flow.amount), 0),
+      closingBalance: ledger.dayBalances[day.date] ?? day.closingBalance,
+    })),
   };
 }
 
@@ -1480,6 +1606,7 @@ window.TradingNoteSetAccountMode = (mode) => {
   if (mode === "personal" && challenge) accountRules.phase = "personal";
   else if (mode === "challenge" && !challenge) accountRules.phase = "challenge";
   else return;
+  accountRules.accountTypeConfirmed = true;
   saveAccountRules();
   populateAccountRulesForm();
   render();
@@ -1488,7 +1615,11 @@ window.TradingNoteSetAccountMode = (mode) => {
 function renderAccountOverview(items) {
   const container = document.querySelector("#accountOverview");
   if (!container || !window.TradingNoteAccountOverview) return;
-  window.TradingNoteAccountOverview.render(container, buildAccountOverview(items));
+  const model = buildAccountOverview(uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity"));
+  model.filteredStats = computeStats(items);
+  model.filteredCount = items.length;
+  model.filteredLabel = liveBatchLabel(activeLiveBatch);
+  window.TradingNoteAccountOverview.render(container, model);
   renderSampleHealth();
 }
 
@@ -1513,6 +1644,14 @@ function renderObjectives(items) {
     daysPassed, bestDayPassed, passed, warning,
   } = evaluateObjectives(items);
 
+  const challenge = accountRules.phase !== "personal";
+  document.querySelector("#accountSettingsTitle").textContent = challenge ? "挑戰帳戶設定" : "帳戶設定";
+  document.querySelector("#accountSettingsDescription").textContent = challenge
+    ? "設定挑戰目標與虧損限制，並追蹤規則達成情況。"
+    : "紀錄帳戶資金與交易績效；一般帳戶不套用挑戰目標或違規判定。";
+  for (const section of document.querySelectorAll("#objectives .objective-board, #objectives .objective-secondary")) section.hidden = !challenge;
+  document.querySelector("#objectives .objective-layout").classList.toggle("personal-account", !challenge);
+  els.challengeStatus.hidden = !challenge;
   els.challengeStatus.textContent = passed ? "PASS" : warning ? "IN PROGRESS" : "BREACH";
   els.challengeStatus.className = `challenge-status ${passed ? "pass" : warning ? "warning" : "breach"}`;
 
@@ -1591,7 +1730,7 @@ function renderObjectives(items) {
       <td data-label="損益" class="${day.profit >= 0 ? "profit-pos" : "profit-neg"}">${money(day.profit)}</td>
       <td data-label="R">${signed(day.totalR, "R")}</td>
       <td data-label="日內回撤">${money(day.lowestIntraday)}</td>
-      <td data-label="狀態"><span class="day-status ${day.status === "safe" ? "" : day.status}">${day.status.toUpperCase()}</span></td>
+      <td data-label="狀態"><span class="day-status ${day.status === "safe" ? "" : day.status}">${day.status === "recorded" ? "已記錄" : day.status.toUpperCase()}</span></td>
     </tr>`).join("") : `<tr><td colspan="7">目前沒有每日資料。</td></tr>`;
 }
 
@@ -2688,6 +2827,7 @@ function openTradeDetail(trade) {
     ${imageBlock}
     ${mt4Metrics}
     <footer class="trade-detail-foot">
+      <a class="ghost-button trade-detail-finding" href="../analysis-system/index.html?${new URLSearchParams({ finding: "new", date: normalizeDateValue(trade.date), time: String(trade.time || "").slice(0, 5), pair: String(trade.pair || "").toUpperCase(), title: `${trade.pair || ""} ${trade.date || ""} 的差異` })}#findings" title="在差異分析記下這筆交易的差異">記錄差異</a>
       ${isAllLiveView()
         ? `<p class="form-hint">完整紀錄為只讀彙總；請切換到「${escapeHtml(liveBatchLabel(trade.batchId))}」後再編輯或刪除。</p>`
         : `<button type="button" class="ghost-button danger-button" data-trade-action="delete">刪除</button>
@@ -2911,11 +3051,13 @@ function tradeAnnotationRows(trade) {
 
 function deleteTrade(trade) {
   const label = `${trade.date || ""} ${trade.pair} ${signed(trade.r, "R")}`.trim();
-  if (!window.confirm(`確定刪除「${label}」？此操作可透過完整備份還原。`)) return;
+  if (!window.confirm(`確定將「${label}」移至回收桶？可在帳戶設定中復原。`)) return;
+  pendingChangeLabel = `刪除交易 ${label}`;
   if (trade.origin === "local") {
-    localTrades = localTrades.filter((item) => item.localId !== trade.localId);
+    const ids = new Set((trade.partialExits?.length ? trade.partialExits : [trade]).map((leg) => leg.localId));
+    localTrades = localTrades.filter((item) => !ids.has(item.localId));
   } else {
-    deletedTrades.add(trade.baseKey);
+    for (const leg of trade.partialExits?.length ? trade.partialExits : [trade]) if (leg.baseKey) deletedTrades.add(leg.baseKey);
   }
   saveLocalTrades();
   closeTradeDetail();
@@ -2978,6 +3120,7 @@ function renderStartHere() {
 }
 
 function render() {
+  window.TradingNoteAccountTools?.render();
   renderStartHere();
   window.renderIncomeGoals?.(tradesForActiveView(), activeLiveBatch, accountRules.initialBalance, liveBatchLabel(activeLiveBatch));
   const items = filteredTrades();
@@ -2998,7 +3141,7 @@ function render() {
   renderPeriodAnalysis();
   renderChart(items);
   renderAnalytics(items);
-  renderObjectives(items);
+  renderObjectives(uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity"));
   renderBehaviorAnalysis(items);
   renderReview(items);
   renderPairBars(items);
@@ -3139,7 +3282,7 @@ function openMoveTradesDialog() {
   if (!requireWritableLiveBatch()) return;
   const candidates = sortByDate(tradesInActiveBatch()).reverse();
   moveTradeCandidates = new Map(candidates.map((trade) => [moveTradeKey(trade), trade]));
-  const targets = liveBatches.filter((batch) => batch.id !== activeLiveBatch);
+  const targets = accountBatches().filter((batch) => batch.id !== activeLiveBatch);
   els.moveTradesSubtitle.textContent = `來源：${liveBatchLabel(activeLiveBatch)}（${candidates.length} 筆）`;
   els.moveTradesTarget.innerHTML = targets.length
     ? targets.map((batch) => `<option value="${batch.id}">${batch.name}</option>`).join("")
@@ -3291,6 +3434,10 @@ function restoreAuxiliaryStorage(snapshot, mode = "merge") {
     removable.forEach((key) => localStorage.removeItem(key));
   }
   entries.forEach(([key, value]) => {
+    if (mode === "merge" && key === HISTORY_KEY) {
+      try { localStorage.setItem(key, JSON.stringify(mergeMissingRecords(storedArray(key), JSON.parse(value), (item) => item.id).merged)); return; }
+      catch (_) { return; }
+    }
     const restored = mode === "merge" && key === REPLAY_SESSIONS_KEY
       ? mergeReplaySessions(localStorage.getItem(key), value)
       : value;
@@ -3309,10 +3456,11 @@ function exportFullBackup() {
   const visibleSnapshot = uniqueTrades(trades.map(backupTradeRecord));
   const backup = {
     app: "TradingNoteAll",
-    version: 5,
+    version: 6,
     exportedAt: new Date().toISOString(),
     suggestedFolder: "backups",
     live: {
+      accounts, cashflows, activeAccountId,
       localTrades,
       liveBatches,
       activeLiveBatch,
@@ -3358,7 +3506,7 @@ function restoreUnifiedBackup(payload, mode = "merge") {
     deletedTrades = Array.isArray(livePayload.visibleTrades)
       ? new Set(importedTrades.map(baseTradeKey))
       : new Set(Array.isArray(livePayload.deletedTrades) ? livePayload.deletedTrades : []);
-    if (livePayload.accountRules) accountRules = { ...accountRules, ...livePayload.accountRules };
+    if (livePayload.accountRules) accountRules = normalizeAccountRules({ ...accountRules, ...livePayload.accountRules, accountTypeConfirmed: livePayload.accountRules.accountTypeConfirmed === true });
     strategyVersions = Array.isArray(livePayload.strategyVersions) ? livePayload.strategyVersions : [];
     if (Array.isArray(livePayload.liveBatches)) liveBatches = livePayload.liveBatches;
     if (livePayload.activeLiveBatch) activeLiveBatch = livePayload.activeLiveBatch;
@@ -3379,7 +3527,7 @@ function restoreUnifiedBackup(payload, mode = "merge") {
     }
     localTrades.push(...incomingUnique);
     liveAdded = incomingUnique.length;
-    if (livePayload.accountRules) accountRules = { ...livePayload.accountRules, ...accountRules };
+    if (livePayload.accountRules) accountRules = normalizeAccountRules({ ...livePayload.accountRules, ...accountRules });
     if (Array.isArray(livePayload.strategyVersions)) {
       const result = mergeMissingRecords(strategyVersions, livePayload.strategyVersions, (item) => `${String(item.name || "").trim().toLowerCase()}::${String(item.version || "").trim().toLowerCase()}`);
       strategyVersions = result.merged;
@@ -3420,7 +3568,22 @@ function restoreUnifiedBackup(payload, mode = "merge") {
   }
 
   storageRestored = restoreAuxiliaryStorage(payload?.storage, mode);
-
+  const incomingAccounts = Array.isArray(livePayload.accounts) && livePayload.accounts.length ? livePayload.accounts
+    : [{ id: accountBook.DEFAULT_ID, rules: { ...normalizeAccountRules(livePayload.accountRules || accountRules), currency: "USD" } }];
+  const incomingFlows = Array.isArray(livePayload.cashflows) ? livePayload.cashflows : [];
+  if (mode === "replace") {
+    accounts = incomingAccounts;
+    cashflows = incomingFlows;
+    activeAccountId = livePayload.activeAccountId || accounts[0].id;
+  } else {
+    accounts = mergeMissingRecords(accounts, incomingAccounts, (item) => item.id).merged;
+    cashflows = mergeMissingRecords(cashflows, incomingFlows, (item) => item.id).merged;
+  }
+  if (!accounts.some((account) => account.id === activeAccountId)) activeAccountId = accounts[0].id;
+  liveBatches = liveBatches.map((batch) => ({ ...batch, accountId: batch.accountId || accountBook.DEFAULT_ID }));
+  accountRules = { ...activeAccount().rules };
+  localStorage.setItem(ACTIVE_ACCOUNT_KEY, activeAccountId);
+  pendingChangeLabel = "還原備份";
   saveAccountRules();
   saveStrategyVersions();
   populateAccountRulesForm();
@@ -4061,7 +4224,7 @@ function tradeFingerprint(trade) {
 function uniqueTrades(items) {
   const seen = new Set();
   return items.filter((trade) => {
-    const fingerprint = smartTradeFingerprint(trade);
+    const fingerprint = trade.localId && !trade.externalId && trade.ticket == null ? `${trade.batchId || "live-default"}::local:${trade.localId}` : smartTradeFingerprint(trade);
     if (seen.has(fingerprint)) return false;
     seen.add(fingerprint);
     return true;
@@ -4135,6 +4298,67 @@ async function importDataFile(file, mode = "merge") {
 }
 
 populateFilters();
+window.addEventListener("error", (event) => {
+  if (event.error?.message?.includes("其他分頁已修改相同資料")) { showToast(event.error.message, "error"); event.preventDefault(); }
+});
+window.TradingNoteAccountsBridge = {
+  state: () => ({ accounts, activeAccountId, batches: liveBatches, flows: cashflows, history: storedArray(HISTORY_KEY) }),
+  switchAccount,
+  create(name, currency, initial) {
+    const id = `account-${crypto.randomUUID()}`;
+    accounts.push({ id, rules: { ...loadAccountRules(), name, currency, phase: "personal", initialBalance: initial, accountTypeConfirmed: true } });
+    liveBatches.push({ id: `live-${crypto.randomUUID()}`, name: "主要紀錄", accountId: id, createdAt: isoDate(new Date()) });
+    pendingChangeLabel = `新增帳戶 ${name}`;
+    persistAccountDomain();
+    switchAccount(id);
+  },
+  moveBatch(id, target) {
+    const batch = liveBatches.find((item) => item.id === id);
+    if (!batch || !accounts.some((item) => item.id === target)) return;
+    if (batch.accountId === target) return;
+    pendingChangeLabel = `調整斷點所屬帳戶：${batch.name}`;
+    batch.accountId = target;
+    if (!accountBatches().length) liveBatches.push({ id: `live-${crypto.randomUUID()}`, name: "主要紀錄", accountId: activeAccountId, createdAt: isoDate(new Date()) });
+    saveLiveBatches();
+    refreshAfterDataChange();
+  },
+  addCash(values) {
+    const entry = accountBook.cashEntry({ ...values, id: crypto.randomUUID(), accountId: activeAccountId });
+    if (entry.date > isoDate(new Date())) throw new Error("資金紀錄不可使用未來日期。");
+    pendingChangeLabel = `新增${{ deposit: "入金", withdrawal: "出金", adjustment: "資金調整" }[entry.type]}`;
+    cashflows.push(entry);
+    persistAccountDomain();
+    render();
+  },
+  voidCash(id) {
+    const entry = cashflows.find((item) => item.id === id && item.accountId === activeAccountId);
+    if (!entry || entry.voidedAt) return;
+    entry.voidedAt = new Date().toISOString();
+    pendingChangeLabel = "作廢資金紀錄";
+    persistAccountDomain();
+    render();
+  },
+  canUndo(id) {
+    const entry = storedArray(HISTORY_KEY).find((item) => item.id === id);
+    if (!entry) return false;
+    return accountBook.canUndo(accountDomain(), entry.changes) && !entry.changes.some((change) => change.section === "accounts" && change.before === null && accounts.length === 1);
+  },
+  undo(id) {
+    const entry = storedArray(HISTORY_KEY).find((item) => item.id === id);
+    if (!entry) return;
+    const next = accountBook.undo(accountDomain(), entry.changes);
+    if (!next.accounts.length) throw new Error("至少需要保留一個帳戶。");
+    localTrades = next.local; liveBatches = next.batches; deletedTrades = new Set(next.deleted); accounts = next.accounts; cashflows = next.flows;
+    if (!accounts.some((account) => account.id === activeAccountId)) activeAccountId = accounts[0].id;
+    accountRules = { ...activeAccount().rules };
+    localStorage.setItem(ACTIVE_ACCOUNT_KEY, activeAccountId);
+    pendingChangeLabel = `復原：${entry.label}`;
+    persistAccountDomain();
+    populateAccountRulesForm();
+    refreshAfterDataChange();
+  },
+  toast: showToast,
+};
 populateLiveBatchOptions();
 populateAccountRulesForm();
 renderChecklist();
@@ -4143,6 +4367,7 @@ runReturnSimulation();
 resetTradeForm();
 attachRippleFeedback();
 render();
+accountHistoryReady = true;
 
 [els.year, els.pair, els.outcome, els.strategyFilter, els.window, els.search].filter(Boolean).forEach((el) => el.addEventListener("input", render));
 els.mixWarning?.addEventListener("click", (event) => {
@@ -4226,10 +4451,18 @@ window.addEventListener("tradingnote:themechange", () => {
   renderReturnSimulation();
 });
 
+els.accountPhaseInput.addEventListener("change", updateAccountRulesFields);
+
 els.accountRulesForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const currency = document.querySelector("#accountCurrencyInput").value;
+  if (currency !== (accountRules.currency || "USD") && (accountTrades().length || cashflows.some((flow) => flow.accountId === activeAccountId))) {
+    if (!window.confirm("更改幣別只會更改標示，不會換算既有交易與資金金額。確定這是正確的帳戶幣別？")) return;
+  }
   accountRules = {
-    name: els.accountNameInput.value.trim() || "Challenge Account",
+    name: els.accountNameInput.value.trim() || "我的交易帳戶",
+    currency: document.querySelector("#accountCurrencyInput").value,
+    accountTypeConfirmed: true,
     phase: els.accountPhaseInput.value,
     initialBalance: Math.max(1, Number(els.initialBalanceInput.value) || 100000),
     profitTargetPercent: Math.max(0, Number(els.profitTargetInput.value) || 0),
@@ -4240,7 +4473,7 @@ els.accountRulesForm.addEventListener("submit", (event) => {
   };
   saveAccountRules();
   render();
-  showToast(`${accountRules.name} 的帳戶規則已更新。`);
+  showToast(`${accountRules.name} 的帳戶設定已更新。`);
 });
 
 els.addStrategyVersion?.addEventListener("click", () => openStrategyVersionForm());
@@ -4379,6 +4612,7 @@ els.tradeForm.addEventListener("submit", (event) => {
     trade.outcome = "be";
     trade.r = 0;
   }
+  pendingChangeLabel = editingTradeContext ? "編輯交易" : "新增交易";
   const existingIndex = localTrades.findIndex((item) => item.localId === trade.localId);
   if (existingIndex >= 0) localTrades[existingIndex] = { ...localTrades[existingIndex], ...trade };
   else localTrades.push(trade);

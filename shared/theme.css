@@ -272,7 +272,7 @@ html[data-theme] .sidebar-footer {
   padding-top: 12px;
   border-top: 1px solid var(--tn-border);
 }
-html[data-theme] .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button) {
+html[data-theme] .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button, .undo-row) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -291,7 +291,7 @@ html[data-theme] .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-bu
   text-align: left;
   cursor: pointer;
 }
-html[data-theme] .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button):hover { background: var(--tn-surface-3); color: var(--tn-ink); }
+html[data-theme] .sidebar-footer :is(.theme-switch, .fx-switch, .partial-exit-button, .undo-row):hover { background: var(--tn-surface-3); color: var(--tn-ink); }
 html[data-theme] .sidebar-footer .fx-switch .fx-switch-track { order: 2; margin-left: auto; width: 28px; height: 16px; background: var(--tn-border-strong); }
 html[data-theme] .sidebar-footer .fx-switch .fx-switch-track i { width: 12px; height: 12px; background: #fff; }
 html[data-theme] .sidebar-footer .fx-switch[aria-pressed="true"] .fx-switch-track { background: var(--tn-accent-fill); }
@@ -383,3 +383,11 @@ html[data-theme] { scrollbar-color: var(--tn-border-strong) transparent; }
 
 /* ---- Theme switch (sidebar footer; layout above) ---- */
 .theme-switch-icon { display: grid; place-items: center; line-height: 1; }
+
+/* Undo (shared/undo.js): sidebar row, live header button, 「復原」 link in action messages. */
+html[data-theme] .sidebar-footer .undo-row:disabled { opacity: .45; cursor: default; }
+html[data-theme] .sidebar-footer .undo-row:disabled:hover { background: transparent; color: var(--tn-muted); }
+html[data-theme] .sidebar-footer .undo-row .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] .icon-button.undo-button { font-size: 18px; }
+html[data-theme] .icon-button.undo-button:disabled { opacity: .4 !important; cursor: default; }
+html[data-theme] .toast .toast-undo { margin-left: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

@@ -1034,9 +1034,14 @@ input[readonly] {
 
 .objective-layout {
   display: grid;
-  grid-template-columns: minmax(300px, 0.78fr) minmax(0, 1.5fr);
-  gap: 14px;
-  margin-bottom: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.objective-layout.personal-account {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .rules-form {
@@ -1047,9 +1052,46 @@ input[readonly] {
 
 .rules-form label {
   min-width: 0;
+  align-content: start;
+}
+
+.rules-form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rules-section {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rules-section legend {
+  margin-bottom: 14px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rules-section + .rules-section {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+#accountRulesForm {
+  gap: 22px;
 }
 
 .objective-board {
+  min-width: 0;
   display: grid;
   align-content: start;
   gap: 14px;
@@ -1082,6 +1124,8 @@ input[readonly] {
   display: block;
   margin-top: 7px;
   font-size: 22px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .objective-card small {
@@ -3401,6 +3445,7 @@ td:nth-child(12) {
   .form-grid,
   .detail-stats,
   .rules-form,
+  .rules-section,
   .objective-cards,
   .risk-monitor-stats,
   .best-day-rule,
@@ -3916,3 +3961,19 @@ td:nth-child(12) {
 .table-sort.active[data-direction="asc"]::after { content: "↑"; opacity: 1; }
 .table-sort.active[data-direction="desc"]::after { content: "↓"; opacity: 1; }
 .table-sort:hover { color: var(--accent, var(--teal)); }
+
+/* Account controls and funding ledger. */
+.account-picker { max-width: 240px; }
+.account-tools-panel { margin-bottom: 16px; }
+.cash-entry-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 12px; margin-bottom: 18px; }
+.cash-entry-form label, .account-batch-list label { display: grid; gap: 6px; }
+.account-batch-list form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line, #334155); }
+.account-batch-list strong { margin-right: auto; align-self: center; overflow-wrap: anywhere; }
+.account-history article { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line, #334155); }
+.account-history article > div { flex: 1; min-width: 180px; }
+.account-history small { display: block; margin-top: 5px; color: var(--muted); }
+.account-history details { flex-basis: 100%; }
+.account-history li { display: grid; gap: 5px; padding: 10px 0; overflow-wrap: anywhere; }
+#newAccountDialog { width: min(680px, calc(100vw - 24px)); }
+@media (max-width: 900px) { .cash-entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .cash-entry-form { grid-template-columns: minmax(0, 1fr); } .account-picker { max-width: 100%; } }

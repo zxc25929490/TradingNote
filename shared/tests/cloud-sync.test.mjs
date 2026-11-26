@@ -180,4 +180,29 @@ for (const system of ["live-system", "research-system", "review-system", "analys
 }
 assert.match(read("scripts/build-pages.mjs"), /url=live-system\/index\.html/);
 
+// Editing the same trade on both devices does not silently overwrite either version.
+phone.localStorage.setItem("tradingnote.localTrades", JSON.stringify([{ localId: "c1", r: 8 }, { localId: "phone-only", r: 1 }]));
+computer.localStorage.setItem("tradingnote.localTrades", JSON.stringify([{ localId: "c1", r: 9 }, { localId: "computer-only", r: 2 }]));
+await phone.TradingNoteCloudSync.sync();
+await computer.TradingNoteCloudSync.sync();
+const conflicts = computer.TradingNoteCloudSync.conflicts();
+assert.equal(conflicts.length, 1);
+assert.equal(JSON.parse(computer.localStorage.getItem("tradingnote.localTrades"))[0].r, 9, "local version remains intact while waiting");
+await computer.TradingNoteCloudSync.resolveConflict(conflicts[0].id, "remote");
+assert.equal(computer.TradingNoteCloudSync.conflicts().length, 0);
+const resolved = JSON.parse(computer.localStorage.getItem("tradingnote.localTrades"));
+assert.equal(resolved.find((t) => t.localId === "c1").r, 8);
+assert.ok(resolved.some((t) => t.localId === "phone-only"));
+assert.ok(resolved.some((t) => t.localId === "computer-only"));
+assert.equal(computer.TradingNoteCloudSync.chooseConflict(null, "remote", "local"), null, "local deletion is respected");
+assert.equal(computer.TradingNoteCloudSync.chooseConflict("local", null, "remote"), null, "remote deletion is respected");
+// A rejected payload stays dirty and can be retried after editing it.
+computer.localStorage.setItem("tradingnote.largeTest", "x".repeat(2_000_000));
+await computer.TradingNoteCloudSync.sync();
+assert.ok(computer.TradingNoteCloudSync.state().dirty["tradingnote.largeTest"]);
+assert.equal(computer.TradingNoteCloudSync.state().rejected["tradingnote.largeTest"], "too_large");
+computer.localStorage.setItem("tradingnote.largeTest", "small");
+await computer.TradingNoteCloudSync.retry();
+assert.equal(computer.TradingNoteCloudSync.state().dirty["tradingnote.largeTest"], undefined);
+
 console.log("Cloud sync tests passed");
