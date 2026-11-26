@@ -44,6 +44,8 @@
 :is(#nav, nav) > .nav-group-toggle:hover { background: transparent; color: var(--tn-ink); }
 :is(#nav, nav) > .nav-group-toggle i { font-style: normal; font-size: 11px; transition: transform 180ms ease; }
 :is(#nav, nav) > .nav-group-toggle[aria-expanded="false"] i { transform: rotate(-90deg); }
+/* Pages merged under tabs (shared/page-tabs.js) keep a hidden sidebar item; keep it hidden everywhere. */
+nav [hidden] { display: none !important; }
 .nav-group { display: grid; gap: 6px; }
 .nav-group.collapsed > :not(.active) { display: none; }
 

@@ -2,6 +2,23 @@
 // - Section titles (.nav-section-title) fold the links that follow them; the current page stays visible.
 // - The whole sidebar can shrink to an icon rail. The choice is shared by all systems (same storage key).
 // - The rail only applies while the sidebar is a fixed column, so each system's own mobile layout is untouched.
+// - A title with data-default-collapsed starts folded the first time a user meets that group.
+
+// Pure: fold each default-collapsed group once per group name; afterwards the user's choice stands.
+(function (root) {
+  function withDefaults(state, defaults) {
+    const seen = new Set(state.seen || []);
+    const collapsed = [...(state.collapsed || [])];
+    for (const name of defaults) {
+      if (seen.has(name)) continue;
+      if (!collapsed.includes(name)) collapsed.push(name);
+      seen.add(name);
+    }
+    return { ...state, collapsed, seen: [...seen] };
+  }
+  root.TradingNoteSidebarState = { withDefaults };
+})(typeof window !== "undefined" ? window : globalThis);
+
 (() => {
   const sidebar = document.querySelector(".sidebar");
   const nav = sidebar?.querySelector("nav");
@@ -12,7 +29,7 @@
   const read = () => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (_) { return {}; }
   };
-  const state = { rail: false, collapsed: [], ...read() };
+  const state = { rail: false, collapsed: [], seen: [], ...read() };
   const save = () => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...read(), ...state })); } catch (_) { /* storage unavailable */ }
   };
@@ -39,6 +56,11 @@
 
   // Fold groups: the link elements are moved, not recreated, so each app keeps its references to them.
   const titles = [...nav.querySelectorAll(":scope > .nav-section-title")];
+  const defaults = titles.filter((title) => title.hasAttribute("data-default-collapsed")).map((title) => title.textContent.trim());
+  if (defaults.some((name) => !state.seen.includes(name))) {
+    Object.assign(state, window.TradingNoteSidebarState.withDefaults(state, defaults));
+    save();
+  }
   titles.forEach((title, index) => {
     const name = title.textContent.trim();
     const group = document.createElement("div");

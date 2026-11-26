@@ -391,3 +391,9 @@ html[data-theme] .sidebar-footer .undo-row .nav-label { overflow: hidden; text-o
 html[data-theme] .icon-button.undo-button { font-size: 18px; }
 html[data-theme] .icon-button.undo-button:disabled { opacity: .4 !important; cursor: default; }
 html[data-theme] .toast .toast-undo { margin-left: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Page tabs (shared/page-tabs.js): pages that share one sidebar entry. */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 4px; border: 1px solid var(--tn-border); border-radius: 10px; background: var(--tn-surface-2); width: max-content; max-width: 100%; }
+html[data-theme] .page-tabs button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--tn-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: none; }
+html[data-theme] .page-tabs button:hover { color: var(--tn-ink); }
+html[data-theme] .page-tabs button[aria-selected="true"] { background: var(--tn-surface); color: var(--tn-ink); box-shadow: var(--tn-shadow); }
