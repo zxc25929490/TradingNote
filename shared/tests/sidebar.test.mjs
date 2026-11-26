@@ -35,11 +35,16 @@ for (const [system, expected] of Object.entries(EXPECTED_GROUPS)) {
 }
 
 // Behaviour guarantees.
-assert.match(css, /\.nav-group\.collapsed > :not\(\.active\) \{ display: none; \}/, "a folded group keeps the current page");
+// theme.css sets display:flex on menu items through :is(#nav, …), i.e. with an id's specificity, so the
+// fold rules must be !important or a folded group never hides anything.
+assert.match(css, /\.nav-group\.collapsed > :not\(\.active\) \{ display: none !important; \}/, "a folded group keeps only the current page");
+assert.match(css, /body\.sidebar-rail \.nav-group\.collapsed > :not\(\.active\):not\(\[hidden\]\) \{ display: flex !important; \}/, "the rail shows every icon except merged-page members");
 assert.match(css, /body\.sidebar-rail\.sidebar-rail-capable \.sidebar \{ width: 76px/, "rail only when capable");
 assert.match(js, /position === "fixed"/, "rail only for a fixed sidebar column");
 assert.match(js, /group\.appendChild\(current\)/, "links are moved, not recreated");
 assert.doesNotMatch(js, /cloneNode/);
+// The phone drawer forces menu items visible; merged-page members must stay out of it.
+assert.match(css, /body\.sidebar-mobile\.sidebar-open :is\(nav, \.nav-group\) > :is\(a, button\):not\(\.nav-group-toggle\):not\(\[hidden\]\) \{/, "hidden members stay hidden in the drawer");
 // The four systems fold into one "current system" row; settings share one footer.
 assert.match(js, /systemButton\.className = "system-current"/);
 assert.match(js, /sidebar\.classList\.toggle\("systems-open", open\)/);

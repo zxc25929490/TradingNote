@@ -6,11 +6,11 @@
 
 ```
 TradingNote/
-├── live-system/        實盤中樞：交易紀錄、今日總覽、深度分析、進階統計、TP 統計、挑戰目標、風控計算
+├── live-system/        實盤中樞：帳戶總覽、交易紀錄｜進階：週月績效、統計分析、斷點、帳戶與目標、下單工具
 │   └── data/trades.js  內建的實盤交易資料（由 data/source 的 Excel 轉出）
-├── research-system/    歷史回測：回測紀錄、Rule Book、錯誤資料庫、策略版本、TP 模擬器
-├── review-system/      實盤復盤：復盤工作台、執行落差、復盤結論、改善追蹤
-├── analysis-system/    差異分析：回測 × 實盤 × 復盤 三層診斷、執行落差、Monte Carlo
+├── research-system/    歷史回測：研究總覽、回測紀錄｜進階：規則與錯誤、策略版本、TP 模擬、Mamba 分析
+├── review-system/      實盤復盤：復盤工作台｜進階：復盤結論
+├── analysis-system/    差異分析：三層診斷、執行落差、差異紀錄、Monte Carlo｜進階：策略與 Edge
 ├── shared/             四個系統共用的模組（見下表）
 ├── functions/api/      Cloudflare Pages Function：雲端同步 API（/api/sync）
 ├── server/             同步 API 的邏輯：D1 存取、Cloudflare Access 驗證
@@ -25,6 +25,8 @@ TradingNote/
     ├── source/         原始 Excel（實盤、回測樣本）
     └── backups/        網站匯出的備份 JSON / CSV / ZIP
 ```
+
+每個系統的側欄只常駐主線頁面，少用的頁面收在預設收合的「進階」群組；性質相同的頁面合成一頁，用頂端分頁切換（`shared/page-tabs.js`）。
 
 每個系統資料夾的慣例：`index.html` 入口、`app.js` 主程式、`*.css` 樣式、`tests/*.test.mjs` 測試。
 
