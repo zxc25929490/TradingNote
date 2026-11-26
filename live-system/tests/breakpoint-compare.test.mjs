@@ -61,7 +61,7 @@ assert.equal(neededPerSide(0, 1, 1), null);
 
 // Wiring: the page, nav entry, script and render hooks exist.
 assert.match(html, /data-page-link="breakpoint-compare"/);
-assert.match(html, /<section id="breakpoint-compare" class="page" data-page="breakpoint-compare">/);
+assert.match(html, /<section id="breakpoint-compare" class="page"[^>]*data-page="breakpoint-compare">/);
 assert.match(html, /<script src="breakpoint-compare\.js\?v=/);
 assert.ok(html.indexOf("breakpoint-compare.js") < html.indexOf('src="app.js'), "loaded before app.js like the other page modules");
 assert.match(app, /"breakpoint-compare": "斷點比較"/);

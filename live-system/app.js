@@ -3156,7 +3156,12 @@ function render() {
   document.querySelector(".table-wrap").hidden = items.length === 0;
 }
 
+// Pages retired from the sidebar keep working links: old hashes open their new home.
+const RETIRED_PAGES = { dashboard: "account", review: "period" };
+
 function setPage(pageName) {
+  if (pageName === "strategy") { window.location.href = "../research-system/index.html#strategies"; return; }
+  if (RETIRED_PAGES[pageName]) pageName = RETIRED_PAGES[pageName];
   const nextPage = pageTitles[pageName] ? pageName : "account";
   els.pages.forEach((page) => page.classList.toggle("active", page.dataset.page === nextPage));
   els.navLinks.forEach((link) => link.classList.toggle("active", link.dataset.pageLink === nextPage));

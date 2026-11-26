@@ -71,7 +71,7 @@ assert.equal(groups[1].totalR, 1);
 
 // Wiring.
 assert.match(html, /data-page-link="mindset"/);
-assert.match(html, /<section id="mindset" class="page" data-page="mindset">/);
+assert.match(html, /<section id="mindset" class="page"[^>]*data-page="mindset">/);
 assert.match(html, /<select name="grade">/);
 assert.match(html, /<select name="emotion">/);
 assert.match(html, /<input name="tags"/);

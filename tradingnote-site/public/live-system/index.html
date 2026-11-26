@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradingnote.theme')==='light'?'light':'dark'}catch(_){document.documentElement.dataset.theme='dark'}</script>
   <script src="../shared/cloud-sync.js?v=20261102-2"></script>
   <script src="../shared/undo.js?v=20261117-3"></script>
+  <script src="../shared/page-tabs.js?v=20261126-1"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
@@ -28,9 +29,9 @@
     <link rel="stylesheet" href="effects.css?v=20261029-7" />
     <link rel="stylesheet" href="../shared/system-transition.css?v=20261029-7" />
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
-  <link rel="stylesheet" href="../shared/sidebar.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/sidebar.css?v=20261126-1">
   <link rel="stylesheet" href="responsive.css?v=20261030-2">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261126-1">
   </head>
   <body>
     <aside class="sidebar">
@@ -44,22 +45,19 @@
       <nav aria-label="主要導覽">
         <span class="nav-section-title">每天</span>
         <a class="active" href="#account" data-page-link="account"><span aria-hidden="true">▣</span>帳戶總覽</a>
-        <a href="#dashboard" data-page-link="dashboard"><span aria-hidden="true">⌂</span>今日待辦</a>
-        <a href="#checklist" data-page-link="checklist"><span aria-hidden="true">✓</span>交易檢查</a>
-        <a href="#calculator" data-page-link="calculator"><span aria-hidden="true">％</span>風控計算</a>
         <a href="#trades" data-page-link="trades"><span aria-hidden="true">≡</span>交易紀錄</a>
-        <span class="nav-section-title">每週檢討</span>
+        <span class="nav-section-title" data-default-collapsed>進階</span>
         <a href="#period" data-page-link="period"><span aria-hidden="true">▦</span>週月績效</a>
-        <a href="#analytics" data-page-link="analytics"><span aria-hidden="true">⌁</span>深度分析</a>
-        <a href="#mindset" data-page-link="mindset"><span aria-hidden="true">♡</span>心態與標籤</a>
-        <span class="nav-section-title">每月驗證</span>
-        <a href="#advanced-stats" data-page-link="advanced-stats"><span aria-hidden="true">∑</span>進階統計</a>
-        <a href="#tp-analysis" data-page-link="tp-analysis"><span aria-hidden="true">⌖</span>TP 統計</a>
-        <a href="#breakpoint-compare" data-page-link="breakpoint-compare"><span aria-hidden="true">⇄</span>斷點比較</a>
-        <a href="#breakpoints" data-page-link="breakpoints"><span aria-hidden="true">⊞</span>斷點管理</a>
-        <span class="nav-section-title">目標規劃</span>
-        <a href="#income-goals" data-page-link="income-goals"><span aria-hidden="true">◎</span>收入目標</a>
-        <a href="#objectives" data-page-link="objectives"><span aria-hidden="true">◉</span>帳戶設定</a>
+        <a href="#analytics" data-page-link="analytics"><span aria-hidden="true">⌁</span>統計分析</a>
+        <a hidden data-tab-member href="#advanced-stats" data-page-link="advanced-stats"><span aria-hidden="true">∑</span>進階統計</a>
+        <a hidden data-tab-member href="#mindset" data-page-link="mindset"><span aria-hidden="true">♡</span>心態與標籤</a>
+        <a hidden data-tab-member href="#tp-analysis" data-page-link="tp-analysis"><span aria-hidden="true">⌖</span>TP 統計</a>
+        <a href="#breakpoints" data-page-link="breakpoints"><span aria-hidden="true">⊞</span>斷點</a>
+        <a hidden data-tab-member href="#breakpoint-compare" data-page-link="breakpoint-compare"><span aria-hidden="true">⇄</span>斷點比較</a>
+        <a href="#objectives" data-page-link="objectives"><span aria-hidden="true">◉</span>帳戶與目標</a>
+        <a hidden data-tab-member href="#income-goals" data-page-link="income-goals"><span aria-hidden="true">◎</span>收入目標</a>
+        <a href="#checklist" data-page-link="checklist"><span aria-hidden="true">✓</span>下單工具</a>
+        <a hidden data-tab-member href="#calculator" data-page-link="calculator"><span aria-hidden="true">％</span>風控計算</a>
       </nav>
     </aside>
 
@@ -260,20 +258,10 @@
             </div>
           </section>
 
-          <section class="panel">
-            <div class="panel-heading">
-              <div>
-                <h2>商品分布</h2>
-                <p>交易商品分布與勝率。</p>
-              </div>
-            </div>
-            <div id="pairBars" class="bars"></div>
-          </section>
         </section>
       </section>
 
-      <section id="income-goals" class="page" data-page="income-goals"><div id="incomeGoalContent"></div></section>
-      <section id="objectives" class="page" data-page="objectives">
+      <section id="objectives" class="page" data-tab-group="account" data-tab-label="帳戶設定" data-page="objectives">
         <section class="objective-hero panel">
           <div>
             <p class="eyebrow">ACCOUNT METRIX</p>
@@ -391,7 +379,8 @@
         </section>
       </section>
 
-      <section id="analytics" class="page" data-page="analytics">
+      <section id="income-goals" class="page" data-tab-group="account" data-tab-label="收入目標" data-page="income-goals"><div id="incomeGoalContent"></div></section>
+      <section id="analytics" class="page" data-tab-group="stats" data-tab-label="深度分析" data-page="analytics">
         <section class="analytics-grid">
           <section class="panel analytics-chart">
             <div class="panel-heading">
@@ -445,9 +434,20 @@
             <div id="weekdayAnalysis" class="breakdown-list"></div>
           </section>
         </section>
+        <div class="moved-panel">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>商品分布</h2>
+                  <p>交易商品分布與勝率。</p>
+                </div>
+              </div>
+              <div id="pairBars" class="bars"></div>
+            </section>
+        </div>
       </section>
 
-      <section id="advanced-stats" class="page" data-page="advanced-stats">
+      <section id="advanced-stats" class="page" data-tab-group="stats" data-tab-label="進階統計" data-page="advanced-stats">
         <section id="advancedAnalytics" class="panel advanced-panel">
           <div class="panel-heading">
             <div>
@@ -502,16 +502,6 @@
             <div id="mistakeRows" class="mistake-list"></div>
           </section>
 
-          <section class="panel weekly-report-panel">
-            <div class="panel-heading">
-              <div>
-                <h2>每週自動報告</h2>
-                <p>自動整理本週結果、最佳/最差交易與下週焦點。</p>
-              </div>
-            </div>
-            <div id="weeklyReport" class="weekly-report"></div>
-            <div id="actionItems" class="action-items"></div>
-          </section>
         </section>
       </section>
 
@@ -546,6 +536,18 @@
             <div id="monthlyRows" class="month-list"></div>
           </article>
         </section>
+        <div class="moved-panel">
+            <section class="panel weekly-report-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>每週自動報告</h2>
+                  <p>自動整理本週結果、最佳/最差交易與下週焦點。</p>
+                </div>
+              </div>
+              <div id="weeklyReport" class="weekly-report"></div>
+              <div id="actionItems" class="action-items"></div>
+            </section>
+        </div>
       </section>
 
       <section id="trades" class="page" data-page="trades">
@@ -611,7 +613,7 @@
         </section>
       </section>
 
-      <section id="checklist" class="page" data-page="checklist">
+      <section id="checklist" class="page" data-tab-group="tools" data-tab-label="交易檢查" data-page="checklist">
         <section class="panel single-panel">
           <div class="panel-heading">
             <div>
@@ -625,7 +627,7 @@
         </section>
       </section>
 
-      <section id="tp-analysis" class="page" data-page="tp-analysis">
+      <section id="tp-analysis" class="page" data-tab-group="stats" data-tab-label="TP 統計" data-page="tp-analysis">
         <section class="tp-hero">
           <div>
             <p class="eyebrow">TP EXIT LAB</p>
@@ -686,7 +688,7 @@
         </aside>
       </section>
 
-      <section id="mindset" class="page" data-page="mindset">
+      <section id="mindset" class="page" data-tab-group="stats" data-tab-label="心態與標籤" data-page="mindset">
         <section class="mind-intro">
           <div>
             <p class="eyebrow">MINDSET &amp; TAGS</p>
@@ -734,7 +736,7 @@
         </article>
       </section>
 
-      <section id="breakpoints" class="page" data-page="breakpoints">
+      <section id="breakpoints" class="page" data-tab-group="breakpoints" data-tab-label="斷點管理" data-page="breakpoints">
         <section class="bpm-intro">
           <div>
             <p>一覽所有斷點的期間與績效，並對其中一段交易做細部調整：刪除、移動到其他斷點，或複製一份。每一步都可以在這頁復原。</p>
@@ -784,7 +786,7 @@
         </article>
       </section>
 
-      <section id="breakpoint-compare" class="page" data-page="breakpoint-compare">
+      <section id="breakpoint-compare" class="page" data-tab-group="breakpoints" data-tab-label="斷點比較" data-page="breakpoint-compare">
         <section class="bc-intro">
           <div>
             <p class="eyebrow">BREAKPOINT COMPARE</p>
@@ -811,7 +813,7 @@
         </div>
       </section>
 
-      <section id="calculator" class="page" data-page="calculator">
+      <section id="calculator" class="page" data-tab-group="tools" data-tab-label="風控計算" data-page="calculator">
         <section class="panel single-panel">
           <div class="panel-heading">
             <div>
@@ -1116,7 +1118,7 @@
     <script src="../shared/backtest-r.js?v=20261016-1"></script>
     <script src="../shared/stats.js?v=20261016-1"></script>
     <script src="advanced-analytics.js?v=20261016-1"></script>
-    <script src="start-here.js?v=20261016-1"></script>
+    <script src="start-here.js?v=20261126-1"></script>
     <script src="account-book.js?v=20261102-1"></script>
     <script src="account-tools.js?v=20261102-1"></script>
     <script src="account-overview.js?v=20261102-2"></script>
@@ -1126,9 +1128,9 @@
     <script src="mindset.js?v=20261030-2"></script>
     <script src="sample-health.js?v=20261105-1"></script>
     <script src="breakpoint-manager.js?v=20261102-1"></script>
-    <script src="app.js?v=20261117-1"></script>
+    <script src="app.js?v=20261126-1"></script>
     <script src="effects.js?v=20261029-1"></script>
-    <script src="../shared/sidebar.js?v=20261030-2"></script>
+    <script src="../shared/sidebar.js?v=20261126-1"></script>
     <script src="responsive.js?v=20261017-1"></script>
     <script src="../shared/cursor-fx.js?v=20261029-1"></script>
   <script src="../shared/system-transition.js?v=20260821-2"></script>

@@ -76,7 +76,7 @@ assert.ok(copies.every((item) => item.localId.startsWith("new-")));
 assert.deepEqual(plain(M.summarize(view.slice(0, 2))), { count: 2, totalR: 1, profit: 100, start: "2026-10-19", end: "2026-10-20" });
 
 // ---- Wiring ----
-assert.match(html, /<section id="breakpoints" class="page" data-page="breakpoints">/);
+assert.match(html, /<section id="breakpoints" class="page"[^>]*data-page="breakpoints">/);
 assert.match(html, /data-page-link="breakpoints"/);
 assert.match(html, /href="#breakpoints" role="menuitem"/, "reachable from the breakpoint menu");
 assert.ok(html.indexOf("breakpoint-manager.js") < html.indexOf('src="app.js'));

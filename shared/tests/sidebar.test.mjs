@@ -18,7 +18,7 @@ for (const system of ["live-system", "research-system", "review-system", "analys
 
 // Every system groups its menu, and every group has at least one page to open.
 const EXPECTED_GROUPS = {
-  "live-system": ["每天", "每週檢討", "每月驗證", "目標規劃"],
+  "live-system": ["每天", "進階"],
   "research-system": ["總覽與紀錄", "規則與版本", "驗證分析"],
   "review-system": ["每次復盤", "定期檢討"],
   "analysis-system": ["找出問題", "驗證策略"],
@@ -26,7 +26,7 @@ const EXPECTED_GROUPS = {
 for (const [system, expected] of Object.entries(EXPECTED_GROUPS)) {
   const html = read(`../../${system}/index.html`);
   const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
-  const sections = nav.split('<span class="nav-section-title">').slice(1);
+  const sections = nav.split(/<span class="nav-section-title"[^>]*>/).slice(1);
   assert.deepEqual(sections.map((part) => part.slice(0, part.indexOf("<"))), expected, `${system} groups`);
   for (const part of sections) assert.ok(/data-(page-link|view)=/.test(part), `${system}: every group has a page`);
   // Each nav item's icon should be unique so the icon rail stays readable.
