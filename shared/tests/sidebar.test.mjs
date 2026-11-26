@@ -21,7 +21,7 @@ const EXPECTED_GROUPS = {
   "live-system": ["每天", "進階"],
   "research-system": ["回測", "進階"],
   "review-system": ["復盤", "進階"],
-  "analysis-system": ["找出問題", "驗證策略"],
+  "analysis-system": ["分析", "進階"],
 };
 for (const [system, expected] of Object.entries(EXPECTED_GROUPS)) {
   const html = read(`../../${system}/index.html`);

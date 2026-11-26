@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradingnote.theme')==='light'?'light':'dark'}catch(_){document.documentElement.dataset.theme='dark'}</script>
   <script src="../shared/cloud-sync.js?v=20261102-2"></script>
   <script src="../shared/undo.js?v=20261117-3"></script>
+  <script src="../shared/page-tabs.js?v=20261126-1"></script>
   <title>TradingNote · 三層差異分析</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,10 +20,11 @@
   <link rel="stylesheet" href="statistical-confidence.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/system-transition.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
-  <link rel="stylesheet" href="../shared/sidebar.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/sidebar.css?v=20261126-1">
   <link rel="stylesheet" href="../shared/responsive.css?v=20261029-7">
+  <link rel="stylesheet" href="../review-system/loop.css?v=20261126-1">
   <link rel="stylesheet" href="findings.css?v=20261105-2">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261126-1">
 </head>
 <body>
   <aside class="sidebar">
@@ -34,13 +36,13 @@
       <a class="active" href="index.html"><span>AX</span><b>差異分析</b></a>
     </div>
     <nav aria-label="分析頁面">
-      <span class="nav-section-title">找出問題</span>
+      <span class="nav-section-title">分析</span>
       <button class="active" data-view="diagnosis"><span>⌁</span>三層診斷</button>
       <button data-view="execution"><span>⇣</span>執行落差</button>
       <button data-view="findings"><span>✎</span>差異紀錄</button>
-      <span class="nav-section-title">驗證策略</span>
-      <button data-view="strategy"><span>◇</span>策略與 Edge</button>
       <button data-view="montecarlo"><span>％</span>Monte Carlo</button>
+      <span class="nav-section-title" data-default-collapsed>進階</span>
+      <button data-view="strategy"><span>◇</span>策略與 Edge</button>
     </nav>
   </aside>
 
@@ -116,11 +118,22 @@
         <div class="panel-head"><div><h3>每日實盤 vs 復盤</h3><p>復盤 R = 實盤 R + 當日已歸因的少掉 R。</p></div></div>
         <div class="table-wrap"><table><thead><tr><th>日期</th><th>實盤筆數</th><th>實盤 R</th><th>復盤應有 R</th><th>Execution Gap</th><th>狀態</th><th></th></tr></thead><tbody id="executionRows"></tbody></table></div>
       </article>
+      <div class="grid two execution-grid">
+        <article class="panel">
+          <div class="panel-head"><div><h3>四類復盤分布</h3><p>已復盤的交易屬於哪一類（Replay 標記為一致／不一致時以標記為準）。</p></div></div>
+          <div id="reviewClassDistribution" class="attribution-board"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><h3>策略版本執行品質</h3><p>各策略版本已復盤交易中「符合策略且執行正確」的比例。</p></div></div>
+          <div id="reviewStrategyQuality" class="attribution-board"></div>
+        </article>
+      </div>
     </section>
 
     <section id="findings" class="page">
       <article class="section-hero gf-hero"><small>GAP FINDINGS</small><h2>每一個找到的差異，從發現到驗證都記在這裡</h2><p>記下現象、證據、關聯交易與損失 R，寫出根本原因和對策；填上修正日期後，系統會自動比較修正前後，告訴你對策到底有沒有用。</p>
         <button type="button" class="primary-button" data-finding-new>＋ 新增差異</button></article>
+      <div id="loopContent"></div>
       <div id="findingCounts" class="gf-counts"></div>
       <div id="findingList" class="gf-list"></div>
     </section>
@@ -207,9 +220,12 @@
   <script src="statistical-confidence.js?v=20260911-1"></script>
   <script src="../shared/account-scope.js?v=20261102-1"></script>
     <script src="../live-system/account-book.js?v=20261102-1"></script>
+    <script src="../shared/review-loop.js?v=20261004-2"></script>
+    <script src="../review-system/loop.js?v=20261126-1"></script>
+    <script src="review-quality.js?v=20261126-1"></script>
     <script src="findings.js?v=20261105-2"></script>
-    <script src="app.js?v=20261105-1"></script>
-  <script src="../shared/sidebar.js?v=20261030-2"></script>
+    <script src="app.js?v=20261126-1"></script>
+  <script src="../shared/sidebar.js?v=20261126-1"></script>
   <script src="../shared/cursor-fx.js?v=20261029-1"></script>
   <script src="../shared/system-transition.js?v=20260821-2"></script>
 </body>
