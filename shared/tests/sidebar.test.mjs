@@ -20,7 +20,7 @@ for (const system of ["live-system", "research-system", "review-system", "analys
 const EXPECTED_GROUPS = {
   "live-system": ["每天", "進階"],
   "research-system": ["回測", "進階"],
-  "review-system": ["每次復盤", "定期檢討"],
+  "review-system": ["復盤", "進階"],
   "analysis-system": ["找出問題", "驗證策略"],
 };
 for (const [system, expected] of Object.entries(EXPECTED_GROUPS)) {

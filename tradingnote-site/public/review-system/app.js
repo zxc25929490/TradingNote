@@ -77,6 +77,9 @@ $('#reviewForm').onsubmit=event=>{event.preventDefault();const form=event.curren
 const reviewTitles={queue:'實盤復盤工作台',patterns:'執行落差分析',lessons:'復盤結論',loop:'改善追蹤'};
 function openReviewView(view,updateHash=true){const button=$(`nav button[data-view="${view}"]`),page=$('#'+view);if(!button||!page)return false;$$('nav button').forEach(item=>item.classList.toggle('active',item===button));$$('.page').forEach(item=>item.classList.toggle('active',item===page));$('#pageTitle').textContent=reviewTitles[view];if(updateHash&&window.location.hash!==`#${view}`)history.replaceState(null,'',`#${view}`);return true}
 $$('nav button').forEach(button=>button.onclick=()=>openReviewView(button.dataset.view));
-mergeTrades();render();openReviewView(window.location.hash.slice(1)||'queue',false);
-window.addEventListener('hashchange',()=>openReviewView(window.location.hash.slice(1)||'queue',false));
+// Retired views open their new home in 差異分析 (執行落差, 差異紀錄), on load and on hash changes.
+const RETIRED_VIEWS={patterns:'../analysis-system/index.html#execution',loop:'../analysis-system/index.html#findings'};
+function openStartView(){const view=window.location.hash.slice(1)||'queue';if(RETIRED_VIEWS[view]){location.replace(RETIRED_VIEWS[view]);return}openReviewView(view,false)}
+mergeTrades();render();openStartView();
+window.addEventListener('hashchange',openStartView);
 window.addEventListener('tradingnote:partial-exit-change',render);

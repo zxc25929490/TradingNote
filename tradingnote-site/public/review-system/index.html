@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradingnote.theme')==='light'?'light':'dark'}catch(_){document.documentElement.dataset.theme='dark'}</script>
   <script src="../shared/cloud-sync.js?v=20261102-2"></script>
   <script src="../shared/undo.js?v=20261117-3"></script>
+  <script src="../shared/page-tabs.js?v=20261126-1"></script>
   <title>TradingNote · 實盤復盤系統</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,9 +21,9 @@
   <link rel="stylesheet" href="loop.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/system-transition.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
-  <link rel="stylesheet" href="../shared/sidebar.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/sidebar.css?v=20261126-1">
   <link rel="stylesheet" href="../shared/responsive.css?v=20261029-7">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261126-1">
   <style>
     .table-sort{display:inline-flex;align-items:center;gap:6px;width:max-content;padding:2px 0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;white-space:nowrap;cursor:pointer}
     .table-sort::after{content:"↕";color:var(--muted);font-size:.78em;opacity:.45}.table-sort.active{color:var(--teal)}.table-sort.active[data-direction="asc"]::after{content:"↑";opacity:1}.table-sort.active[data-direction="desc"]::after{content:"↓";opacity:1}.table-sort:hover{color:var(--teal)}
@@ -38,12 +39,10 @@
       <a href="../analysis-system/index.html"><span>AX</span><b>差異分析</b></a>
     </div>
     <nav>
-      <span class="nav-section-title">每次復盤</span>
+      <span class="nav-section-title">復盤</span>
       <button class="active" data-view="queue"><span>◫</span>復盤工作台</button>
-      <span class="nav-section-title">定期檢討</span>
-      <button data-view="patterns"><span>⌁</span>執行落差</button>
+      <span class="nav-section-title" data-default-collapsed>進階</span>
       <button data-view="lessons"><span>✓</span>復盤結論</button>
-      <button data-view="loop"><span>↻</span>改善追蹤</button>
     </nav>
   </aside>
 
@@ -146,8 +145,8 @@
   <script src="loop.js?v=20261004-2"></script>
   <script src="../shared/account-scope.js?v=20261102-1"></script>
     <script src="../live-system/account-book.js?v=20261102-1"></script>
-    <script src="app.js?v=20261102-2"></script>
-  <script src="../shared/sidebar.js?v=20261030-2"></script>
+    <script src="app.js?v=20261126-1"></script>
+  <script src="../shared/sidebar.js?v=20261126-1"></script>
   <script src="../shared/cursor-fx.js?v=20261029-1"></script>
   <script src="../shared/system-transition.js?v=20260821-2"></script>
 </body>
