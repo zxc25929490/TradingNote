@@ -19,7 +19,7 @@ for (const system of ["live-system", "research-system", "review-system", "analys
 // Every system groups its menu, and every group has at least one page to open.
 const EXPECTED_GROUPS = {
   "live-system": ["每天", "進階"],
-  "research-system": ["總覽與紀錄", "規則與版本", "驗證分析"],
+  "research-system": ["回測", "進階"],
   "review-system": ["每次復盤", "定期檢討"],
   "analysis-system": ["找出問題", "驗證策略"],
 };

@@ -226,6 +226,9 @@ $('#deleteBreakpoint').onclick=deleteActiveBreakpoint;
 $('#batchSelect').onchange=event=>{activeBatch=event.target.value;syncBatch();render();animateBatchControl()};
 $$('.research-menu').forEach(menu=>menu.addEventListener('toggle',()=>{if(menu.open)$$('.research-menu').forEach(other=>{if(other!==menu)other.open=false})}));
 document.addEventListener('click',event=>{if(!event.target.closest('.research-menu'))closeResearchMenus()});
-openResearchView(window.location.hash.slice(1)||'dashboard',false);
-window.addEventListener('hashchange',()=>openResearchView(window.location.hash.slice(1)||'dashboard',false));
+// Retired views open their new home (回測 vs 實盤 → 差異分析's 三層診斷), on load and on hash changes.
+const RETIRED_VIEWS={reality:'../analysis-system/index.html#diagnosis'};
+function openStartView(){const view=window.location.hash.slice(1)||'dashboard';if(RETIRED_VIEWS[view]){location.replace(RETIRED_VIEWS[view]);return}openResearchView(view,false)}
+openStartView();
+window.addEventListener('hashchange',openStartView);
 window.addEventListener('tradingnote:partial-exit-change',()=>{syncBatch();render()});

@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradingnote.theme')==='light'?'light':'dark'}catch(_){document.documentElement.dataset.theme='dark'}</script>
   <script src="../shared/cloud-sync.js?v=20261102-2"></script>
   <script src="../shared/undo.js?v=20261117-3"></script>
+  <script src="../shared/page-tabs.js?v=20261126-1"></script>
   <title>Trading Research System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,9 +20,9 @@
   <link rel="stylesheet" href="tp-simulator.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/system-transition.css?v=20261029-7">
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
-  <link rel="stylesheet" href="../shared/sidebar.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/sidebar.css?v=20261126-1">
   <link rel="stylesheet" href="../shared/responsive.css?v=20261029-7">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261117-1">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261126-1">
   <style>
     .table-sort{display:inline-flex;align-items:center;gap:6px;width:max-content;padding:2px 0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;white-space:nowrap;cursor:pointer}
     .table-sort::after{content:"↕";color:var(--muted);font-size:.78em;opacity:.45}.table-sort.active{color:var(--teal)}.table-sort.active[data-direction="asc"]::after{content:"↑";opacity:1}.table-sort.active[data-direction="desc"]::after{content:"↓";opacity:1}.table-sort:hover{color:var(--teal)}
@@ -38,18 +39,16 @@
       <a href="../analysis-system/index.html"><span>AX</span><b>差異分析</b></a>
     </div>
     <nav id="nav">
-      <span class="nav-section-title">總覽與紀錄</span>
+      <span class="nav-section-title">回測</span>
       <button class="active" data-view="dashboard">▦ <span>研究總覽</span></button>
       <button data-view="journal">◎ <span>回測紀錄</span></button>
-      <button data-view="differences">≠ <span>決策差異</span><em id="diffBadge">0</em></button>
-      <span class="nav-section-title">規則與版本</span>
-      <button data-view="rules">✓ <span>Rule Book</span></button>
-      <button data-view="mistakes">! <span>錯誤資料庫</span></button>
+      <span class="nav-section-title" data-default-collapsed>進階</span>
+      <button data-view="rules">✓ <span>規則與錯誤</span></button>
+      <button hidden data-tab-member data-view="mistakes">! <span>錯誤資料庫</span></button>
       <button data-view="strategies">◇ <span>策略版本</span></button>
-      <span class="nav-section-title">驗證分析</span>
-      <button data-view="analytics">⌁ <span>深度分析</span></button>
-      <button data-view="tpsimulator">⌖ <span>TP 模擬器</span></button>
-      <button data-view="reality">↔ <span>回測 vs 實盤</span></button>
+      <button data-view="tpsimulator">⌖ <span>TP 模擬</span></button>
+      <button data-view="differences">≠ <span>Mamba 分析</span><em id="diffBadge">0</em></button>
+      <button hidden data-tab-member data-view="analytics">⌁ <span>深度分析</span></button>
     </nav>
   </aside>
   <main>
@@ -87,10 +86,10 @@
     </section>
     <section id="journal" class="page"><div class="toolbar"><input id="search" placeholder="搜尋編號、市場、筆記或錯誤…"><select id="marketFilter"><option value="all">全部市場</option><option>DJ30</option><option>NAS100</option></select></div><div class="table-wrap"><table><thead><tr><th><button class="table-sort active" type="button" data-journal-sort="date" data-direction="desc">日期 / ID</button></th><th><button class="table-sort" type="button" data-journal-sort="market">市場</button></th><th><button class="table-sort" type="button" data-journal-sort="setup">模型</button></th><th><button class="table-sort" type="button" data-journal-sort="mine">我的決策</button></th><th><button class="table-sort" type="button" data-journal-sort="mentor">Mamba</button></th><th><button class="table-sort" type="button" data-journal-sort="agreement">一致</button></th><th><button class="table-sort" type="button" data-journal-sort="confidence">信心</button></th><th><button class="table-sort" type="button" data-journal-sort="r">結果</button></th><th><button class="table-sort" type="button" data-journal-sort="mistakes">錯誤標籤</button></th></tr></thead><tbody id="tradeRows"></tbody></table></div></section>
     <section id="strategies" class="page"><div class="hero strategy-hero"><span><small>STRATEGY VERSION CONTROL</small><b>策略版本庫</b><p>回測前先固定規則；鎖定後只能複製新版，避免事後改寫條件。</p></span><button id="addStrategy" class="primary">＋ 新增策略版本</button></div><div id="strategyCards" class="strategy-cards"></div><div id="strategyEmpty" class="empty-state" hidden>尚未建立策略版本。</div></section>
-    <section id="differences" class="page"><div class="hero"><span><small>DECISION GAP LAB</small><b>只研究「我和 Mamba 不一樣」的時刻</b><p>分歧不是錯誤本身，而是最有價值的學習樣本。</p></span><strong id="diffCount">0<small>筆決策分歧</small></strong></div><div id="differenceGrid" class="cards"></div></section>
-    <section id="rules" class="page"><div class="rule-shell"><div class="rule-list"><div class="section-title"><span><small>SYSTEM DNA</small><b>Trading Rule Book</b></span><button id="addRule">＋</button></div><div id="ruleList"></div></div><div id="ruleDetail" class="rule-detail"></div></div></section>
-    <section id="mistakes" class="page"><div class="hero"><span><small>PATTERN RECOGNITION</small><b>重複錯誤資料庫</b><p>消除會重複出現的行為模式。</p></span></div><div id="mistakeTable" class="mistake-table"></div></section>
-    <section id="analytics" class="page"><div id="analyticsCards" class="metrics four"></div><div class="grid two"><article class="panel"><div class="panel-head"><b>Expectancy by Confidence</b></div><div id="confidenceBars" class="v-bars tall"></div></article><article class="panel"><div class="panel-head"><b>Agreement Edge</b></div><div id="agreementBars" class="v-bars tall"></div></article></div></section>
+    <section id="differences" class="page" data-tab-group="mamba" data-tab-label="決策差異"><div class="hero"><span><small>DECISION GAP LAB</small><b>只研究「我和 Mamba 不一樣」的時刻</b><p>分歧不是錯誤本身，而是最有價值的學習樣本。</p></span><strong id="diffCount">0<small>筆決策分歧</small></strong></div><div id="differenceGrid" class="cards"></div></section>
+    <section id="rules" class="page" data-tab-group="rules" data-tab-label="Rule Book"><div class="rule-shell"><div class="rule-list"><div class="section-title"><span><small>SYSTEM DNA</small><b>Trading Rule Book</b></span><button id="addRule">＋</button></div><div id="ruleList"></div></div><div id="ruleDetail" class="rule-detail"></div></div></section>
+    <section id="mistakes" class="page" data-tab-group="rules" data-tab-label="錯誤資料庫"><div class="hero"><span><small>PATTERN RECOGNITION</small><b>重複錯誤資料庫</b><p>消除會重複出現的行為模式。</p></span></div><div id="mistakeTable" class="mistake-table"></div></section>
+    <section id="analytics" class="page" data-tab-group="mamba" data-tab-label="深度分析"><div id="analyticsCards" class="metrics four"></div><div class="grid two"><article class="panel"><div class="panel-head"><b>Expectancy by Confidence</b></div><div id="confidenceBars" class="v-bars tall"></div></article><article class="panel"><div class="panel-head"><b>Agreement Edge</b></div><div id="agreementBars" class="v-bars tall"></div></article></div></section>
     <section id="tpsimulator" class="page">
       <div class="hero tp-hero"><span><small>TP EXIT LAB</small><b>TP 出場模擬器</b><p>把每筆回測 R 視為最高曾到達的 R，估算固定 TP 與分批出場的命中率、期望值及回撤。</p></span><strong id="tpSampleCount">0<small>筆可用樣本</small></strong></div>
       <form id="tpSimulatorForm" class="tp-controls panel">
@@ -173,8 +172,8 @@
   <script src="../shared/partial-exit.js?v=20261029-9"></script>
   <script src="../shared/backtest-r.js?v=20261016-1"></script>
   <script src="tp-simulator-core.js?v=20260901-1"></script>
-  <script src="app.js?v=20261016-1"></script>
-  <script src="../shared/sidebar.js?v=20261030-2"></script>
+  <script src="app.js?v=20261126-2"></script>
+  <script src="../shared/sidebar.js?v=20261126-1"></script>
   <script src="../shared/cursor-fx.js?v=20261029-1"></script>
   <script src="../shared/system-transition.js?v=20260821-2"></script>
 </body>
