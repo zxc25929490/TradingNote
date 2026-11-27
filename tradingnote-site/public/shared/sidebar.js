@@ -16,7 +16,27 @@
     }
     return { ...state, collapsed, seen: [...seen] };
   }
-  root.TradingNoteSidebarState = { withDefaults };
+  // Switch theme with an animation: a circular reveal from `origin` where view transitions exist, a short
+  // colour fade elsewhere, nothing at all when the user prefers reduced motion. Returns which one ran.
+  function switchThemeWithTransition(doc, win, swap, origin) {
+    if (win.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { swap(); return "instant"; }
+    if (typeof doc.startViewTransition !== "function") {
+      doc.documentElement.classList.add("theme-fading");
+      swap();
+      win.setTimeout(() => doc.documentElement.classList.remove("theme-fading"), 320);
+      return "fade";
+    }
+    const x = origin?.x ?? win.innerWidth / 2;
+    const y = origin?.y ?? win.innerHeight / 2;
+    const radius = Math.hypot(Math.max(x, win.innerWidth - x), Math.max(y, win.innerHeight - y));
+    const transition = doc.startViewTransition(swap);
+    transition.ready.then(() => doc.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 450, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
+    ));
+    return "reveal";
+  }
+  root.TradingNoteSidebarState = { withDefaults, switchThemeWithTransition };
 })(typeof window !== "undefined" ? window : globalThis);
 
 (() => {
@@ -198,15 +218,18 @@
     themeButton.innerHTML = `<span class="nav-icon theme-switch-icon">${svgIcon(theme === "dark" ? "sun" : "moon")}</span><span class="nav-label">${label}</span>`;
     themeButton.title = `切換為${label}`;
   };
-  window.TradingNoteSetTheme = (theme) => {
+  // origin: where the click happened, so the new theme spreads out from the switch.
+  window.TradingNoteSetTheme = (theme, origin) => {
     const next = theme === "light" ? "light" : "dark";
     try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* storage unavailable */ }
-    applyTheme(next);
-    window.dispatchEvent(new CustomEvent("tradingnote:themechange", { detail: { theme: next } }));
+    window.TradingNoteSidebarState.switchThemeWithTransition(document, window, () => {
+      applyTheme(next);
+      window.dispatchEvent(new CustomEvent("tradingnote:themechange", { detail: { theme: next } }));
+    }, origin);
   };
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  themeButton.addEventListener("click", () => {
-    window.TradingNoteSetTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  themeButton.addEventListener("click", (event) => {
+    window.TradingNoteSetTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", { x: event.clientX, y: event.clientY });
   });
   window.addEventListener("storage", (event) => {
     if (event.key !== THEME_KEY) return;

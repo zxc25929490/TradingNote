@@ -1,13 +1,13 @@
 /* 帳戶總覽 — prop-firm style account dashboard (see account-overview.js).
    Two restrained palettes; colour is reserved for profit / loss and status. */
 .acct {
-  --acct-bg: #f4f6f9;
-  --acct-surface: #ffffff;
-  --acct-surface-2: #f7f8fa;
-  --acct-border: #e3e7ed;
-  --acct-grid: #eef1f5;
-  --acct-ink: #101828;
-  --acct-muted: #667085;
+  --acct-bg: #e7ebf0;
+  --acct-surface: #f6f7f9;
+  --acct-surface-2: #eef1f4;
+  --acct-border: #d6dce4;
+  --acct-grid: #e4e8ee;
+  --acct-ink: #1b2433;
+  --acct-muted: #5b6676;
   --acct-pos: #12805c;
   --acct-neg: #c8372d;
   --acct-warn: #b54708;

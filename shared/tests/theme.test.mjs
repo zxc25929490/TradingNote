@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const theme = read("shared/theme.css");
@@ -27,10 +28,49 @@ for (const system of ["live-system", "research-system", "review-system", "analys
 }
 
 // The sidebar switch keeps html[data-theme] and live-system's body.dark in step, and tells pages to redraw.
-assert.match(sidebar, /window\.TradingNoteSetTheme = \(theme\) =>/);
+assert.match(sidebar, /window\.TradingNoteSetTheme = \(theme, origin\) =>/);
 assert.match(sidebar, /document\.body\.classList\.toggle\("dark", theme === "dark"\);/);
 assert.match(sidebar, /new CustomEvent\("tradingnote:themechange"/);
 assert.match(read("live-system/app.js"), /window\.addEventListener\("tradingnote:themechange"/);
 assert.match(read("analysis-system/app.js"), /window\.addEventListener\("tradingnote:themechange"/);
+
+// ---- A softer light theme: no pure-white page, off-white cards, softened ink ----
+const light = theme.slice(theme.indexOf('html[data-theme="light"] {'), theme.indexOf("}", theme.indexOf('html[data-theme="light"] {')));
+const token = (block, name) => block.match(new RegExp(`${name}: (#[0-9a-f]{6})`))[1];
+assert.equal(token(light, "--tn-bg"), "#e7ebf0");
+assert.equal(token(light, "--tn-surface"), "#f6f7f9");
+assert.equal(token(light, "--tn-sidebar"), "#eef1f4");
+assert.equal(token(light, "--tn-ink"), "#1b2433");
+const overview = read("live-system/account-overview.css");
+const acct = overview.slice(overview.indexOf(".acct {"), overview.indexOf("}", overview.indexOf(".acct {")));
+assert.equal(token(acct, "--acct-bg"), "#e7ebf0", "帳戶總覽 follows the softer light palette");
+assert.equal(token(acct, "--acct-surface"), "#f6f7f9");
+// Muted text stays readable on the new cards (WCAG contrast >= 4.5).
+const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+assert.ok(contrast(token(light, "--tn-muted"), token(light, "--tn-surface")) >= 4.5, "muted text on cards");
+assert.ok(contrast(token(light, "--tn-muted"), token(light, "--tn-bg")) >= 4.5, "muted text on the page");
+
+// ---- Switching animates: a reveal from the button when the browser can, a fade otherwise, instant
+// when the user asked for reduced motion ----
+const side = { console, document: { querySelector: () => null } };
+side.globalThis = side;
+vm.createContext(side);
+vm.runInContext(sidebar, side);
+const { switchThemeWithTransition } = side.TradingNoteSidebarState;
+const calls = [];
+const html = { classList: { add: (c) => calls.push(`add ${c}`), remove: (c) => calls.push(`remove ${c}`) }, animate: (frames, options) => calls.push(`animate ${options.pseudoElement}`) };
+const win = (reduced) => ({ innerWidth: 1000, innerHeight: 800, matchMedia: () => ({ matches: reduced }), setTimeout: (fn) => fn() });
+const vtDoc = { documentElement: html, startViewTransition: (swap) => { swap(); calls.push("view-transition"); return { ready: { then: (fn) => fn() } }; } };
+assert.equal(switchThemeWithTransition(vtDoc, win(false), () => calls.push("swap"), { x: 20, y: 700 }), "reveal");
+assert.ok(calls.includes("swap") && calls.includes("animate ::view-transition-new(root)"));
+calls.length = 0;
+assert.equal(switchThemeWithTransition({ documentElement: html }, win(false), () => calls.push("swap")), "fade");
+assert.deepEqual(calls, ["add theme-fading", "swap", "remove theme-fading"]);
+calls.length = 0;
+assert.equal(switchThemeWithTransition(vtDoc, win(true), () => calls.push("swap")), "instant");
+assert.deepEqual(calls, ["swap"], "reduced motion: no animation at all");
+assert.match(theme, /::view-transition-new\(root\)/);
+assert.match(theme, /html\.theme-fading/);
 
 console.log("Theme tests passed");
