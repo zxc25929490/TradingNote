@@ -43,7 +43,13 @@
     navItem(doc, id)?.click();
   }
 
-  root.TradingNotePageTabs = { groupsFrom, sync, open };
+  // Re-clicking the page already shown changes no page class (so the observer stays quiet) but the
+  // system's nav code still strips `active` from the lead: sync again once that code has run.
+  function resyncAfterClick(doc) {
+    return Promise.resolve().then(() => sync(doc));
+  }
+
+  root.TradingNotePageTabs = { groupsFrom, sync, open, resyncAfterClick };
   if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
 
   function start() {
@@ -54,6 +60,7 @@
     document.addEventListener("click", (event) => {
       const tab = event.target.closest?.("[data-tab-target]");
       if (tab) open(document, tab.dataset.tabTarget);
+      if (tab || event.target.closest?.("nav")) resyncAfterClick(document);
     });
     sync(document);
   }

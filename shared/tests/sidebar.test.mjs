@@ -43,6 +43,11 @@ assert.match(css, /body\.sidebar-rail\.sidebar-rail-capable \.sidebar \{ width: 
 assert.match(js, /position === "fixed"/, "rail only for a fixed sidebar column");
 assert.match(js, /group\.appendChild\(current\)/, "links are moved, not recreated");
 assert.doesNotMatch(js, /cloneNode/);
+// …and a folded group in the drawer still folds: its rule must outrank the drawer's "show" rule above
+// (same !important, so it needs the extra .sidebar and must come after it).
+const showAt = css.indexOf("body.sidebar-mobile.sidebar-open :is(nav, .nav-group) > :is(a, button):not(.nav-group-toggle):not([hidden]) {");
+const foldAt = css.indexOf("body.sidebar-mobile.sidebar-open .sidebar .nav-group.collapsed > :is(a, button):not(.active) { display: none !important; }");
+assert.ok(showAt > 0 && foldAt > showAt, "the drawer folds 進階 on phones");
 // The phone drawer forces menu items visible; merged-page members must stay out of it.
 assert.match(css, /body\.sidebar-mobile\.sidebar-open :is\(nav, \.nav-group\) > :is\(a, button\):not\(\.nav-group-toggle\):not\(\[hidden\]\) \{/, "hidden members stay hidden in the drawer");
 // The four systems fold into one "current system" row; settings share one footer.

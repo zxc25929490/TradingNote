@@ -97,6 +97,16 @@ T.sync(doc);
 assert.equal(doc.sections[2].firstElementChild, null);
 assert.equal(doc.nav[0].classList.contains("active"), false);
 
+// Clicking the tab (or sidebar item) of the page already shown: the system's nav code strips `active`
+// from every item but the page itself does not change, so no page mutation fires. A click anywhere in
+// the navigation must still re-sync and put the lead's highlight back.
+const again = fakeDocument();
+again.sections[2].classList.add("active");
+T.sync(again);
+again.nav[0].classList.remove("active"); // what live's setPage / research's openResearchView do
+await T.resyncAfterClick(again);
+assert.ok(again.nav[0].classList.contains("active"), "lead highlight restored after re-clicking the current tab");
+
 // Choosing a tab goes through the system's own navigation: the member's nav item is clicked.
 T.open(doc, "analytics");
 assert.equal(doc.nav[0].clicks, 1);

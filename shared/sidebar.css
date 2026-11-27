@@ -187,7 +187,7 @@ body.sidebar-mobile.sidebar-open :is(nav, .nav-group) > :is(a, button):not(.nav-
   white-space: normal !important;
   text-align: left !important;
 }
-body.sidebar-mobile.sidebar-open .nav-group.collapsed > :not(.active) { display: none !important; }
+body.sidebar-mobile.sidebar-open .sidebar .nav-group.collapsed > :is(a, button):not(.active) { display: none !important; }
 body.sidebar-mobile.sidebar-open .nav-label { display: inline !important; }
 body.sidebar-mobile.sidebar-open .nav-icon { display: inline-grid !important; }
 body.sidebar-mobile.sidebar-open :is(.cycle, .partial-exit-sidebar) { display: none !important; }
