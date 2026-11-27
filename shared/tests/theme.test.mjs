@@ -70,7 +70,31 @@ assert.deepEqual(calls, ["add theme-fading", "swap", "remove theme-fading"]);
 calls.length = 0;
 assert.equal(switchThemeWithTransition(vtDoc, win(true), () => calls.push("swap")), "instant");
 assert.deepEqual(calls, ["swap"], "reduced motion: no animation at all");
+// A view transition waits for a rendered frame before running the switch; where no frame comes (a
+// throttled or background page) the theme must still change, once, shortly after the click.
+calls.length = 0;
+const timers = [];
+const stalled = { documentElement: html, startViewTransition: (swap) => { stalled.pending = swap; return { ready: { then() {} }, skipTransition() { calls.push("skip"); } }; } };
+const stalledWin = { innerWidth: 1000, innerHeight: 800, matchMedia: () => ({ matches: false }), setTimeout: (fn, ms) => timers.push([fn, ms]) };
+switchThemeWithTransition(stalled, stalledWin, () => calls.push("swap"));
+assert.deepEqual(calls, [], "nothing yet: the transition is waiting for a frame");
+assert.ok(timers.some(([, ms]) => ms === 250), "a 250 ms safety net is armed");
+timers.forEach(([fn]) => fn());
+assert.deepEqual(calls.filter((c) => c === "swap"), ["swap"], "the theme changes even without a frame");
+stalled.pending();
+assert.deepEqual(calls.filter((c) => c === "swap"), ["swap"], "and never twice when the frame finally comes");
 assert.match(theme, /::view-transition-new\(root\)/);
 assert.match(theme, /html\.theme-fading/);
+
+// ---- The switch's own icon turns: sun and moon both live in the button, and switching only flips a
+// state attribute, so CSS can rotate one out and the other in (replacing the markup cannot animate) ----
+assert.match(sidebar, /const themeIcon = \(\) => `<span class="theme-switch-icon" aria-hidden="true">\$\{svgIcon\("sun"\)\}\$\{svgIcon\("moon"\)\}<\/span>`;/);
+assert.match(sidebar, /themeButton\.innerHTML = `\$\{themeIcon\(\)\}<span class="nav-label"><\/span>`;/, "built once");
+assert.match(sidebar, /for \(const button of themeButtons\(\)\) button\.dataset\.themeIcon = theme;/, "switching flips an attribute on every theme button");
+assert.doesNotMatch(sidebar.slice(sidebar.indexOf("const applyTheme"), sidebar.indexOf("window.TradingNoteSetTheme")), /innerHTML/, "applyTheme never rebuilds the icon");
+assert.match(sidebar, /document\.querySelector\("#themeToggle"\)/, "the live header button gets the same icon");
+assert.match(theme, /\.theme-switch-icon svg \{[^}]*transition: transform [^}]*opacity/);
+assert.match(theme, /\[data-theme-icon="dark"\] \.theme-switch-icon svg:last-child \{[^}]*rotate\(/, "the moon turns away in dark mode");
+assert.match(theme, /\[data-theme-icon="light"\] \.theme-switch-icon svg:first-child \{[^}]*rotate\(/, "the sun turns away in light mode");
 
 console.log("Theme tests passed");

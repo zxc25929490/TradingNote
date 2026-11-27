@@ -29,7 +29,12 @@
     const x = origin?.x ?? win.innerWidth / 2;
     const y = origin?.y ?? win.innerHeight / 2;
     const radius = Math.hypot(Math.max(x, win.innerWidth - x), Math.max(y, win.innerHeight - y));
-    const transition = doc.startViewTransition(swap);
+    // The transition runs the switch only after a rendered frame; where none comes (a throttled or
+    // background page) switch anyway after 250 ms. Either path switches exactly once.
+    let switched = false;
+    const switchOnce = () => { if (switched) return; switched = true; swap(); };
+    const transition = doc.startViewTransition(switchOnce);
+    win.setTimeout(() => { if (!switched) { transition.skipTransition?.(); switchOnce(); } }, 250);
     transition.ready.then(() => doc.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 450, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
@@ -211,11 +216,19 @@
   themeButton.type = "button";
   themeButton.className = "theme-switch";
   footer.insertBefore(themeButton, fxButton);
+  // Sun and moon both live in each theme button; switching flips data-theme-icon and CSS turns one out
+  // and the other in (theme.css). The live dashboard's header ◐ button gets the same icon.
+  const themeIcon = () => `<span class="theme-switch-icon" aria-hidden="true">${svgIcon("sun")}${svgIcon("moon")}</span>`;
+  themeButton.innerHTML = `${themeIcon()}<span class="nav-label"></span>`;
+  const headerThemeButton = document.querySelector("#themeToggle");
+  if (headerThemeButton) headerThemeButton.innerHTML = themeIcon();
+  const themeButtons = () => [themeButton, headerThemeButton].filter(Boolean);
   const applyTheme = (theme) => {
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle("dark", theme === "dark");
     const label = theme === "dark" ? "淺色模式" : "深色模式";
-    themeButton.innerHTML = `<span class="nav-icon theme-switch-icon">${svgIcon(theme === "dark" ? "sun" : "moon")}</span><span class="nav-label">${label}</span>`;
+    for (const button of themeButtons()) button.dataset.themeIcon = theme;
+    themeButton.querySelector(".nav-label").textContent = label;
     themeButton.title = `切換為${label}`;
   };
   // origin: where the click happened, so the new theme spreads out from the switch.

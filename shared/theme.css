@@ -383,7 +383,13 @@ html[data-theme] :is(.neg, .metrics .neg b) { color: var(--tn-neg); }
 html[data-theme] { scrollbar-color: var(--tn-border-strong) transparent; }
 
 /* ---- Theme switch (sidebar footer; layout above) ---- */
-.theme-switch-icon { display: grid; place-items: center; line-height: 1; }
+/* Sun / moon on the theme buttons: the one not in use turns away and shrinks, the other turns in. */
+.theme-switch-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; line-height: 1; }
+.theme-switch-icon svg { grid-area: 1 / 1; width: 18px; height: 18px; transition: transform 520ms cubic-bezier(.34, 1.56, .64, 1), opacity 260ms ease; }
+[data-theme-icon="dark"] .theme-switch-icon svg:last-child { opacity: 0; transform: rotate(90deg) scale(.3); }
+[data-theme-icon="light"] .theme-switch-icon svg:first-child { opacity: 0; transform: rotate(-90deg) scale(.3); }
+html[data-theme] .sidebar-footer .theme-switch .theme-switch-icon { color: var(--tn-muted); }
+@media (prefers-reduced-motion: reduce) { .theme-switch-icon svg { transition: none; } }
 
 /* Undo (shared/undo.js): sidebar row, live header button, 「復原」 link in action messages. */
 html[data-theme] .sidebar-footer .undo-row:disabled { opacity: .45; cursor: default; }
