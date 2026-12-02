@@ -2166,24 +2166,24 @@ function tradesForMonth(key) {
   });
 }
 
-// Weeks are picked from the selected month, but each week keeps every trade in its full
-// Sunday-Saturday range, so a week that crosses a month boundary is not cut in half.
+// Weeks of the selected month. `items` is only this month's part, so the rows add up to the
+// month total and a week that crosses a month edge is never counted in both months.
+// `weekItems` is the whole Sunday-Saturday week, for the selected-week card.
 function getWeekRows(monthItems, allItems = monthItems) {
-  const weekKeys = new Set();
-  for (const trade of monthItems) {
-    const date = parseTradeDate(trade);
-    if (date) weekKeys.add(isoDate(getWeekRange(date).start));
-  }
   const grouped = new Map();
-  for (const trade of allItems) {
+  for (const trade of monthItems) {
     const date = parseTradeDate(trade);
     if (!date) continue;
     const range = getWeekRange(date);
     const key = isoDate(range.start);
-    if (!weekKeys.has(key)) continue;
-    const bucket = grouped.get(key) || { start: range.start, end: range.end, items: [] };
+    const bucket = grouped.get(key) || { start: range.start, end: range.end, items: [], weekItems: [] };
     bucket.items.push(trade);
     grouped.set(key, bucket);
+  }
+  for (const trade of allItems) {
+    const date = parseTradeDate(trade);
+    if (!date) continue;
+    grouped.get(isoDate(getWeekRange(date).start))?.weekItems.push(trade);
   }
 
   return Array.from(grouped.values()).sort((a, b) => a.start - b.start);
@@ -2198,6 +2198,8 @@ function renderWeeklyBreakdown(rows) {
   els.weeklyBreakdown.innerHTML = rows
     .map((row) => {
       const stats = computeStats(row.items);
+      const crossMonth = row.weekItems.length !== row.items.length;
+      const weekStats = crossMonth ? computeStats(row.weekItems) : stats;
       const weekKey = isoDate(row.start);
       const active = weekKey === selectedPeriodWeekStart ? " active" : "";
       return `
@@ -2205,6 +2207,7 @@ function renderWeeklyBreakdown(rows) {
           <div>
             <strong>${isoDate(row.start)} ~ ${isoDate(row.end)}</strong>
             <span>${row.items.length} trades · ${stats.winRate.toFixed(0)}% WR · ${money(stats.totalProfit)}</span>
+            ${crossMonth ? `<span>跨月：只算本月部分，整週 ${row.weekItems.length} 筆 ${signed(weekStats.totalR, "R")}</span>` : ""}
           </div>
           <strong class="${stats.totalR >= 0 ? "profit-pos" : "profit-neg"}">${signed(stats.totalR, "R")}</strong>
         </div>`;
@@ -2278,7 +2281,7 @@ function renderPeriodAnalysis() {
   const weekRows = getWeekRows(monthItems, baseFilteredTrades());
   ensureSelectedPeriodWeek(weekRows);
   const selectedWeek = weekRows.find((row) => isoDate(row.start) === selectedPeriodWeekStart);
-  const weekItems = selectedWeek?.items || [];
+  const weekItems = selectedWeek?.weekItems || [];
 
   els.weekRange.textContent = selectedWeek ? `${isoDate(selectedWeek.start)} ~ ${isoDate(selectedWeek.end)}` : selectedPeriodMonth;
   els.monthRange.textContent = selectedPeriodMonth;
