@@ -38,7 +38,7 @@ assert.equal(stats.avgHold, 900);
 assert.match(html, /<section id="account" class="page active" data-page="account">/);
 assert.match(html, /href="#account" data-page-link="account"/);
 assert.match(app, /function evaluateObjectives\(items\)/);
-assert.match(app, /function renderObjectives\(items\) \{\n  const \{[\s\S]*?\} = evaluateObjectives\(items\);/);
+assert.match(app, /function renderObjectives\(items\) \{\r?\n  const \{[\s\S]*?\} = evaluateObjectives\(items\);/);
 assert.match(app, /setPage\(window\.location\.hash\.slice\(1\) \|\| "account"\);/);
 // Every name renderObjectives reads from the shared evaluation must be destructured (a missed one broke start-up once).
 const block = app.slice(app.indexOf("function renderObjectives(items) {"), app.indexOf("} = evaluateObjectives(items);"));

@@ -960,7 +960,9 @@ function parseTradeDate(trade) {
 }
 
 function isoDate(date) {
-  return date.toISOString().slice(0, 10);
+  // Local calendar date: toISOString() is UTC and shifts Taiwan (UTC+8) midnights back a day.
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function monthKey(date) {
@@ -2164,13 +2166,21 @@ function tradesForMonth(key) {
   });
 }
 
-function getWeekRows(monthItems) {
-  const grouped = new Map();
+// Weeks are picked from the selected month, but each week keeps every trade in its full
+// Sunday-Saturday range, so a week that crosses a month boundary is not cut in half.
+function getWeekRows(monthItems, allItems = monthItems) {
+  const weekKeys = new Set();
   for (const trade of monthItems) {
+    const date = parseTradeDate(trade);
+    if (date) weekKeys.add(isoDate(getWeekRange(date).start));
+  }
+  const grouped = new Map();
+  for (const trade of allItems) {
     const date = parseTradeDate(trade);
     if (!date) continue;
     const range = getWeekRange(date);
     const key = isoDate(range.start);
+    if (!weekKeys.has(key)) continue;
     const bucket = grouped.get(key) || { start: range.start, end: range.end, items: [] };
     bucket.items.push(trade);
     grouped.set(key, bucket);
@@ -2265,7 +2275,7 @@ function renderPeriodAnalysis() {
   const monthlyRows = getMonthlyRows();
   ensureSelectedPeriodMonth(monthlyRows);
   const monthItems = tradesForMonth(selectedPeriodMonth);
-  const weekRows = getWeekRows(monthItems);
+  const weekRows = getWeekRows(monthItems, baseFilteredTrades());
   ensureSelectedPeriodWeek(weekRows);
   const selectedWeek = weekRows.find((row) => isoDate(row.start) === selectedPeriodWeekStart);
   const weekItems = selectedWeek?.items || [];
