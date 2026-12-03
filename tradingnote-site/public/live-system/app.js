@@ -2838,6 +2838,7 @@ function openTradeDetail(trade) {
       <p class="${trade.improvement ? "" : "is-empty"}">${escapeHtml(trade.improvement || "尚未填寫改善行動。")}</p>
     </section>
     ${imageBlock}
+    ${window.TradingNoteSessionVideos ? window.TradingNoteSessionVideos.section(normalizeDateValue(trade.date)) : ""}
     ${mt4Metrics}
     <footer class="trade-detail-foot">
       <a class="ghost-button trade-detail-finding" href="../analysis-system/index.html?${new URLSearchParams({ finding: "new", date: normalizeDateValue(trade.date), time: String(trade.time || "").slice(0, 5), pair: String(trade.pair || "").toUpperCase(), title: `${trade.pair || ""} ${trade.date || ""} 的差異` })}#findings" title="在差異分析記下這筆交易的差異">記錄差異</a>
@@ -2848,6 +2849,7 @@ function openTradeDetail(trade) {
     </footer>
   `;
   updateTradeDetailSteps();
+  window.TradingNoteSessionVideos?.hydrate(els.detail);
   if (!els.drawer.open) {
     els.drawer.showModal();
     els.detail.focus({ preventScroll: true }); // not the ‹ button: no focus ring on open, arrows still work

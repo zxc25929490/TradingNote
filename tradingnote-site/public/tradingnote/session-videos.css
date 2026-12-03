@@ -1,0 +1,21 @@
+/* Session recordings section inside the trade detail window. */
+.trade-detail-videos { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--tn-border); border-radius: 10px; }
+.trade-detail-videos h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; }
+.trade-detail-videos h3 small { color: var(--tn-muted); font-size: 12px; font-weight: 500; }
+.session-video-hint, .session-video-folder { margin: 0 0 10px; color: var(--tn-muted); font-size: 13px; line-height: 1.7; }
+.session-video-hint .ghost-button { margin-left: 6px; padding: 4px 10px; font-size: 12px; }
+.session-video-files, .session-video-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.session-video-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--tn-border); border-radius: 8px; background: var(--tn-surface-2); color: var(--tn-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.session-video-file:hover { border-color: var(--tn-border-strong); }
+.session-video-file small { color: var(--tn-muted); font-size: 11px; font-weight: 400; }
+.session-video-links li { display: inline-flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; border: 1px solid var(--tn-border); border-radius: 999px; background: var(--tn-surface-2); font-size: 13px; }
+.session-video-links a { color: var(--tn-ink); font-weight: 600; text-decoration: none; }
+.session-video-links a:hover { text-decoration: underline; }
+.session-video-remove { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: var(--tn-muted); font-size: 15px; cursor: pointer; }
+.session-video-remove:hover { background: var(--tn-surface-3); color: var(--tn-ink); }
+.session-video-add { display: flex; gap: 8px; }
+.session-video-add input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--tn-border); border-radius: 8px; background: var(--tn-surface); color: var(--tn-ink); font: inherit; font-size: 13px; }
+.session-video-player { margin: 0 0 12px; }
+.session-video-player video { display: block; width: 100%; max-height: 60vh; border-radius: 8px; background: #000; }
+.session-video-error { margin: 0; color: var(--tn-muted); font-size: 13px; line-height: 1.7; }
+.link-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
