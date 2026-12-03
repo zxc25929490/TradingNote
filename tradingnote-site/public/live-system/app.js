@@ -889,7 +889,7 @@ function signed(value, suffix = "") {
   return `${sign}${Number(value || 0).toFixed(2)}${suffix}`;
 }
 
-function mambaDecisionLabel(value) {
+function mentorDecisionLabel(value) {
   const labels = {
     Long: "Long",
     Short: "Short",
@@ -898,19 +898,19 @@ function mambaDecisionLabel(value) {
   return labels[value] || "未記錄";
 }
 
-function mambaRLabel(value) {
+function mentorRLabel(value) {
   if (value === "" || value == null) return "-";
   return Number.isFinite(Number(value)) ? signed(Number(value), "R") : "-";
 }
 
-function mambaRClass(value) {
+function mentorRClass(value) {
   if (value === "" || value == null || !Number.isFinite(Number(value))) return "";
   return Number(value) >= 0 ? "profit-pos" : "profit-neg";
 }
 
-function mambaAgreementLabel(trade) {
+function mentorAgreementLabel(trade) {
   if (!trade.mambaDecision) return "未記錄";
-  if (trade.mambaDecision === "No Trade") return "Mamba 沒做";
+  if (trade.mambaDecision === "No Trade") return "導師沒做";
   return trade.mambaDecision === trade.direction ? "方向一致" : "方向不同";
 }
 
@@ -2815,8 +2815,8 @@ function openTradeDetail(trade) {
           ${row("止損", trade.stopLoss ?? "—")}
           ${row("停利", trade.takeProfit ?? "—")}
           ${row("出場", trade.exitPrice ?? "—")}
-          ${row("Mamba", `${mambaDecisionLabel(trade.mambaDecision)} · ${mambaAgreementLabel(trade)}`)}
-          ${row("Mamba R", mambaRLabel(trade.mambaR))}
+          ${row("導師", `${mentorDecisionLabel(trade.mambaDecision)} · ${mentorAgreementLabel(trade)}`)}
+          ${row("導師 R", mentorRLabel(trade.mambaR))}
         </dl>
       </section>
       <section>
@@ -4173,8 +4173,8 @@ function normalizeImportedRows(rows, sourceName) {
       stopLoss: numberOrNull(["stopLoss", "sl", "止損", "止損價格"]),
       takeProfit: takeProfit === "" ? null : String(takeProfit),
       exitPrice: exitPrice ?? (profit > 0 && Number.isFinite(Number(takeProfit)) ? Number(takeProfit) : null),
-      mambaDecision: String(pickRowValue(row, ["mambaDecision", "mamba", "mamba有沒有做", "mamba決策", "mamba方向"])).trim(),
-      mambaR: numberOrNull(["mambaR", "mamba績效", "mamba績效R", "mambarmultiple", "mamba r"]),
+      mambaDecision: String(pickRowValue(row, ["mambaDecision", "mamba", "mamba有沒有做", "mamba決策", "mamba方向", "導師", "導師有沒有做", "導師決策", "導師方向"])).trim(),
+      mambaR: numberOrNull(["mambaR", "mamba績效", "mamba績效R", "mambarmultiple", "mamba r", "導師績效", "導師績效R", "導師 r"]),
       batchId: activeLiveBatch || "live-default",
       setup: String(pickRowValue(row, ["setup", "strategy", "策略", "型態"])),
       review: String(pickRowValue(row, ["review", "lesson", "note", "檢討", "筆記", "心得"])),
@@ -4217,8 +4217,8 @@ function normalizeImportedTradeRows(rows, sourceName) {
       stopLoss: numberOrNull(["stopLoss", "sl", "止損", "止損價格"]),
       takeProfit: takeProfit === "" ? null : String(takeProfit),
       exitPrice: exitPrice ?? (profit > 0 && Number.isFinite(Number(takeProfit)) ? Number(takeProfit) : null),
-      mambaDecision: String(pickRowValue(row, ["mambaDecision", "mamba", "mamba有沒有做", "mamba決策", "mamba方向"])).trim(),
-      mambaR: numberOrNull(["mambaR", "mamba績效", "mamba績效R", "mambarmultiple", "mamba r"]),
+      mambaDecision: String(pickRowValue(row, ["mambaDecision", "mamba", "mamba有沒有做", "mamba決策", "mamba方向", "導師", "導師有沒有做", "導師決策", "導師方向"])).trim(),
+      mambaR: numberOrNull(["mambaR", "mamba績效", "mamba績效R", "mambarmultiple", "mamba r", "導師績效", "導師績效R", "導師 r"]),
       batchId: activeLiveBatch || "live-default",
       setup: String(pickRowValue(row, ["setup", "strategy", "策略", "型態"])),
       review: String(pickRowValue(row, ["review", "lesson", "Lesson Learn", "note", "檢討", "筆記", "心得"])),

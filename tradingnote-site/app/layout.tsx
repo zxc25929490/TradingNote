@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "TradingNote · Trading Research System",
-  description: "比較個人與 Mamba FX 的交易決策，將重複錯誤轉化為可驗證規則。",
+  description: "比較個人與導師的交易決策，將重複錯誤轉化為可驗證規則。",
   openGraph: {
     title: "Trading Research System",
     description: "Turn decision gaps into verified rules",

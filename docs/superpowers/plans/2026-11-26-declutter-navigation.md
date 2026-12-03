@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 不改任何 localStorage 資料鍵與資料格式，不刪任何資料。
-- 側欄文字依設計文件逐字使用：群組「每天」「進階」「回測」「復盤」「分析」，項目「統計分析」「斷點」「帳戶與目標」「下單工具」「規則與錯誤」「TP 模擬」「Mamba 分析」。
+- 側欄文字依設計文件逐字使用：群組「每天」「進階」「回測」「復盤」「分析」，項目「統計分析」「斷點」「帳戶與目標」「下單工具」「規則與錯誤」「TP 模擬」「導師分析」。
 - 每個改過的 JS／CSS，在引用它的 `index.html` 裡把 `?v=` 改成 `20261126-N`。
 - 改檔時保留檔案原本的換行（CRLF 或 LF）。
 - 每個 commit 之前先跑 `node scripts/sync-site.mjs`，再跑 `node scripts/test.mjs`，必須全部通過。
@@ -151,7 +151,7 @@ Expected: 全部 PASS
 **Files:**
 - Modify: `research-system/index.html`（`<nav id="nav">`；section 屬性；載入 `../shared/page-tabs.js`）
 - Modify: `research-system/app.js:211`：`openResearchView` 之前加入 `#reality` 的導向
-- Modify: `shared/sidebar.js` 的 `NAV_ICONS`：規則與錯誤→`book`、TP 模擬→`target`、Mamba 分析→`diff`
+- Modify: `shared/sidebar.js` 的 `NAV_ICONS`：規則與錯誤→`book`、TP 模擬→`target`、導師分析→`diff`
 - Test: `research-system/tests/navigation.test.mjs`（新）、`shared/tests/sidebar.test.mjs` 的 `EXPECTED_GROUPS["research-system"]`
 
 側欄：
@@ -160,7 +160,7 @@ Expected: 全部 PASS
   - 規則與錯誤 `rules`［`mistakes`］
   - 策略版本 `strategies`
   - TP 模擬 `tpsimulator`
-  - Mamba 分析 `differences`［`analytics`］
+  - 導師分析 `differences`［`analytics`］
 
 分頁名稱：Rule Book、錯誤資料庫；決策差異、深度分析。`differences` 的 `<em id="diffBadge">` 保留在 lead 項目上。拿掉 `reality` 的側欄項目。
 

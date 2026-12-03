@@ -8,7 +8,7 @@
 TradingNote/
 ├── live-system/        實盤中樞：帳戶總覽、交易紀錄｜進階：週月績效、統計分析、斷點、帳戶與目標、下單工具
 │   └── data/trades.js  內建的實盤交易資料（由 data/source 的 Excel 轉出）
-├── research-system/    歷史回測：研究總覽、回測紀錄｜進階：規則與錯誤、策略版本、TP 模擬、Mamba 分析
+├── research-system/    歷史回測：研究總覽、回測紀錄｜進階：規則與錯誤、策略版本、TP 模擬、導師分析
 ├── review-system/      實盤復盤：復盤工作台｜進階：復盤結論
 ├── analysis-system/    差異分析：三層診斷、執行落差、差異紀錄、Monte Carlo｜進階：策略與 Edge
 ├── shared/             四個系統共用的模組（見下表）

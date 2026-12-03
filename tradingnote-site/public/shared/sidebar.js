@@ -140,7 +140,7 @@
   const NAV_ICONS = {
     帳戶總覽: "grid", 今日待辦: "today", 交易檢查: "check", 風控計算: "calc", 交易紀錄: "list",
     週月績效: "bars", 深度分析: "chart", 統計分析: "chart", 斷點: "sliders", 帳戶與目標: "flag", 下單工具: "check", 心態與標籤: "tag", 進階統計: "sigma", "TP 統計": "target", 斷點比較: "compare", 斷點管理: "sliders", 收入目標: "flag", 挑戰目標: "trophy", 帳戶設定: "sliders",
-    研究總覽: "grid", 回測紀錄: "list", 決策差異: "diff", "Rule Book": "book", 規則與錯誤: "book", "TP 模擬": "target", "Mamba 分析": "diff", 錯誤資料庫: "alert",
+    研究總覽: "grid", 回測紀錄: "list", 決策差異: "diff", "Rule Book": "book", 規則與錯誤: "book", "TP 模擬": "target", "導師分析": "diff", 錯誤資料庫: "alert",
     策略版本: "layers", "TP 模擬器": "target", "回測 vs 實盤": "diff",
     復盤工作台: "inbox", 執行落差: "gap", 復盤結論: "book", 改善追蹤: "loop",
     三層診斷: "layers", "策略與 Edge": "edge", "Monte Carlo": "dice", 差異紀錄: "note",

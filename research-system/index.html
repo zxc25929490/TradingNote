@@ -47,7 +47,7 @@
       <button hidden data-tab-member data-view="mistakes">! <span>錯誤資料庫</span></button>
       <button data-view="strategies">◇ <span>策略版本</span></button>
       <button data-view="tpsimulator">⌖ <span>TP 模擬</span></button>
-      <button data-view="differences">≠ <span>Mamba 分析</span><em id="diffBadge">0</em></button>
+      <button data-view="differences">≠ <span>導師分析</span><em id="diffBadge">0</em></button>
       <button hidden data-tab-member data-view="analytics">⌁ <span>深度分析</span></button>
     </nav>
   </aside>
@@ -82,14 +82,14 @@
     <section id="dashboard" class="page active">
       <div id="metrics" class="metrics"></div>
       <div class="grid two"><article class="panel wide"><div class="panel-head"><span><b>Equity Curve</b><small>累積 R · 回測樣本</small></span></div><div id="equityChart" class="line-chart"></div></article><article class="panel"><div class="panel-head"><span><b>Monthly R</b><small>按月份比較策略表現</small></span></div><div id="monthlyBars" class="v-bars"></div></article></div>
-      <div class="grid three"><article class="panel"><div class="panel-head"><span><b>Win / Loss</b><small>結果分布</small></span></div><div id="resultDonut" class="donut"></div></article><article class="panel"><div class="panel-head"><span><b>Mistake Distribution</b><small>最常重複的決策錯誤</small></span></div><div id="mistakeBars" class="h-bars"></div></article><article class="panel focus"><span>01</span><b>降低與 Mamba 的方向分歧</b><p>優先驗證「高週期方向」與「等待收線」兩條規則。</p></article></div>
+      <div class="grid three"><article class="panel"><div class="panel-head"><span><b>Win / Loss</b><small>結果分布</small></span></div><div id="resultDonut" class="donut"></div></article><article class="panel"><div class="panel-head"><span><b>Mistake Distribution</b><small>最常重複的決策錯誤</small></span></div><div id="mistakeBars" class="h-bars"></div></article><article class="panel focus"><span>01</span><b>降低與導師的方向分歧</b><p>優先驗證「高週期方向」與「等待收線」兩條規則。</p></article></div>
     </section>
-    <section id="journal" class="page"><div class="toolbar"><input id="search" placeholder="搜尋編號、市場、筆記或錯誤…"><select id="marketFilter"><option value="all">全部市場</option><option>DJ30</option><option>NAS100</option></select></div><div class="table-wrap"><table><thead><tr><th><button class="table-sort active" type="button" data-journal-sort="date" data-direction="desc">日期 / ID</button></th><th><button class="table-sort" type="button" data-journal-sort="market">市場</button></th><th><button class="table-sort" type="button" data-journal-sort="setup">模型</button></th><th><button class="table-sort" type="button" data-journal-sort="mine">我的決策</button></th><th><button class="table-sort" type="button" data-journal-sort="mentor">Mamba</button></th><th><button class="table-sort" type="button" data-journal-sort="agreement">一致</button></th><th><button class="table-sort" type="button" data-journal-sort="confidence">信心</button></th><th><button class="table-sort" type="button" data-journal-sort="r">結果</button></th><th><button class="table-sort" type="button" data-journal-sort="mistakes">錯誤標籤</button></th></tr></thead><tbody id="tradeRows"></tbody></table></div></section>
+    <section id="journal" class="page"><div class="toolbar"><input id="search" placeholder="搜尋編號、市場、筆記或錯誤…"><select id="marketFilter"><option value="all">全部市場</option><option>DJ30</option><option>NAS100</option></select></div><div class="table-wrap"><table><thead><tr><th><button class="table-sort active" type="button" data-journal-sort="date" data-direction="desc">日期 / ID</button></th><th><button class="table-sort" type="button" data-journal-sort="market">市場</button></th><th><button class="table-sort" type="button" data-journal-sort="setup">模型</button></th><th><button class="table-sort" type="button" data-journal-sort="mine">我的決策</button></th><th><button class="table-sort" type="button" data-journal-sort="mentor">導師</button></th><th><button class="table-sort" type="button" data-journal-sort="agreement">一致</button></th><th><button class="table-sort" type="button" data-journal-sort="confidence">信心</button></th><th><button class="table-sort" type="button" data-journal-sort="r">結果</button></th><th><button class="table-sort" type="button" data-journal-sort="mistakes">錯誤標籤</button></th></tr></thead><tbody id="tradeRows"></tbody></table></div></section>
     <section id="strategies" class="page"><div class="hero strategy-hero"><span><small>STRATEGY VERSION CONTROL</small><b>策略版本庫</b><p>回測前先固定規則；鎖定後只能複製新版，避免事後改寫條件。</p></span><button id="addStrategy" class="primary">＋ 新增策略版本</button></div><div id="strategyCards" class="strategy-cards"></div><div id="strategyEmpty" class="empty-state" hidden>尚未建立策略版本。</div></section>
-    <section id="differences" class="page" data-tab-group="mamba" data-tab-label="決策差異"><div class="hero"><span><small>DECISION GAP LAB</small><b>只研究「我和 Mamba 不一樣」的時刻</b><p>分歧不是錯誤本身，而是最有價值的學習樣本。</p></span><strong id="diffCount">0<small>筆決策分歧</small></strong></div><div id="differenceGrid" class="cards"></div></section>
+    <section id="differences" class="page" data-tab-group="mentor" data-tab-label="決策差異"><div class="hero"><span><small>DECISION GAP LAB</small><b>只研究「我和導師不一樣」的時刻</b><p>分歧不是錯誤本身，而是最有價值的學習樣本。</p></span><strong id="diffCount">0<small>筆決策分歧</small></strong></div><div id="differenceGrid" class="cards"></div></section>
     <section id="rules" class="page" data-tab-group="rules" data-tab-label="Rule Book"><div class="rule-shell"><div class="rule-list"><div class="section-title"><span><small>SYSTEM DNA</small><b>Trading Rule Book</b></span><button id="addRule">＋</button></div><div id="ruleList"></div></div><div id="ruleDetail" class="rule-detail"></div></div></section>
     <section id="mistakes" class="page" data-tab-group="rules" data-tab-label="錯誤資料庫"><div class="hero"><span><small>PATTERN RECOGNITION</small><b>重複錯誤資料庫</b><p>消除會重複出現的行為模式。</p></span></div><div id="mistakeTable" class="mistake-table"></div></section>
-    <section id="analytics" class="page" data-tab-group="mamba" data-tab-label="深度分析"><div id="analyticsCards" class="metrics four"></div><div class="grid two"><article class="panel"><div class="panel-head"><b>Expectancy by Confidence</b></div><div id="confidenceBars" class="v-bars tall"></div></article><article class="panel"><div class="panel-head"><b>Agreement Edge</b></div><div id="agreementBars" class="v-bars tall"></div></article></div></section>
+    <section id="analytics" class="page" data-tab-group="mentor" data-tab-label="深度分析"><div id="analyticsCards" class="metrics four"></div><div class="grid two"><article class="panel"><div class="panel-head"><b>Expectancy by Confidence</b></div><div id="confidenceBars" class="v-bars tall"></div></article><article class="panel"><div class="panel-head"><b>Agreement Edge</b></div><div id="agreementBars" class="v-bars tall"></div></article></div></section>
     <section id="tpsimulator" class="page">
       <div class="hero tp-hero"><span><small>TP EXIT LAB</small><b>TP 出場模擬器</b><p>把每筆回測 R 視為最高曾到達的 R，估算固定 TP 與分批出場的命中率、期望值及回撤。</p></span><strong id="tpSampleCount">0<small>筆可用樣本</small></strong></div>
       <form id="tpSimulatorForm" class="tp-controls panel">
@@ -122,8 +122,8 @@
         <label>Setup<select name="setup"><option>突破</option><option>回撤</option></select></label>
         <label>策略版本<select name="strategyVersionId"><option value="">未綁定策略</option></select></label>
         <label>我的決策<select name="mine"><option>Long</option><option>Short</option><option>No Trade</option></select></label>
-        <label>Mamba 決策（選填）<select name="mentor"><option value="" selected>未記錄</option><option>Long</option><option>Short</option><option>No Trade</option></select></label>
-        <label>Mamba TP（選填）<input name="mambaTp" type="number" step=".01" placeholder="例如 3 代表 3R"></label>
+        <label>導師決策（選填）<select name="mentor"><option value="" selected>未記錄</option><option>Long</option><option>Short</option><option>No Trade</option></select></label>
+        <label>導師 TP（選填）<input name="mambaTp" type="number" step=".01" placeholder="例如 3 代表 3R"></label>
         <label>最大到達 R（選填）<input name="r" type="number" step=".01" placeholder="沒有交易可留空；系統依分批 TP 換算"></label>
         <label>Confidence<select name="confidence"><option>A</option><option>B</option><option>C</option></select></label>
         <label class="full">錯誤標籤（逗號分隔）<input name="mistakes" placeholder="Breakout Chase, FOMO"></label>
@@ -153,7 +153,7 @@
       <input name="id" type="hidden">
       <header><span><small>STRATEGY DNA</small><b id="strategyFormTitle">新增策略版本</b></span><button type="button" data-close-strategy>×</button></header>
       <div class="form-grid">
-        <label>策略名稱<input name="name" required placeholder="Mamba 支撐壓力"></label>
+        <label>策略名稱<input name="name" required placeholder="導師支撐壓力"></label>
         <label>版本<input name="version" required placeholder="v1.0"></label>
         <label>狀態<select name="status"><option>Draft</option><option>Testing</option><option>Verified</option><option>Retired</option></select></label>
         <label>每筆風險 R<input name="riskR" type="number" step=".01" min="0"></label>

@@ -12,11 +12,11 @@ assert.deepEqual(visible, ["dashboard", "journal", "rules", "strategies", "tpsim
 assert.match(nav, /<span class="nav-section-title">回測<\/span>/);
 assert.match(nav, /<span class="nav-section-title" data-default-collapsed>進階<\/span>/);
 const labelOf = (id) => nav.match(new RegExp(`data-view="${id}"[^>]*>[^<]*<span>([^<]+)</span>`))[1];
-assert.deepEqual(["rules", "tpsimulator", "differences"].map(labelOf), ["規則與錯誤", "TP 模擬", "Mamba 分析"]);
-assert.match(nav, /data-view="differences"[^>]*>[^<]*<span>Mamba 分析<\/span><em id="diffBadge">/, "the disagreement count stays on the lead");
+assert.deepEqual(["rules", "tpsimulator", "differences"].map(labelOf), ["規則與錯誤", "TP 模擬", "導師分析"]);
+assert.match(nav, /data-view="differences"[^>]*>[^<]*<span>導師分析<\/span><em id="diffBadge">/, "the disagreement count stays on the lead");
 
 // Tabbed pages, lead first, members keep a hidden sidebar button.
-const groups = { rules: [["rules", "Rule Book"], ["mistakes", "錯誤資料庫"]], mamba: [["differences", "決策差異"], ["analytics", "深度分析"]] };
+const groups = { rules: [["rules", "Rule Book"], ["mistakes", "錯誤資料庫"]], mentor: [["differences", "決策差異"], ["analytics", "深度分析"]] };
 const at = (id) => html.indexOf(`<section id="${id}" class="page"`);
 for (const [group, members] of Object.entries(groups)) {
   for (const [index, [id, label]] of members.entries()) {
