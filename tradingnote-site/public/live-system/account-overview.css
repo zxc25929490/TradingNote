@@ -264,3 +264,22 @@ body.dark .acct {
   .acct-day-dialog .acct-table td.acct-note { grid-column: 1 / -1; max-width: none; white-space: normal; font-size: .78rem; }
   .acct-day-dialog .acct-table td.acct-note:empty { display: none !important; }
 }
+
+/* Account cycles: pick the live / an archived account, start a new one (換新帳戶). */
+.acct-cycle-pick { display: inline-flex; align-items: center; gap: 8px; color: var(--acct-muted); font-size: .82rem; }
+.acct-cycle-pick select { min-height: 32px; max-width: 280px; padding: 0 28px 0 10px; font-size: .84rem; }
+.acct-new-cycle { min-height: 32px; padding: 0 12px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-surface-2); color: var(--acct-ink); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.acct-new-cycle:hover { border-color: var(--acct-accent); color: var(--acct-accent); }
+.acct-cycle-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--acct-warn) 45%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--acct-warn) 10%, transparent); font-size: .86rem; }
+.acct-cycle-banner button { min-height: 30px; padding: 0 12px; border: 1px solid var(--acct-border); border-radius: 8px; background: var(--acct-surface); color: var(--acct-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.cycle-dialog { width: min(440px, calc(100vw - 32px)); padding: 0; }
+.cycle-form { display: grid; gap: 12px; padding: 20px; }
+.cycle-form header h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.cycle-form header p, .cycle-form small { margin: 0; color: var(--tn-muted, #8b98a8); font-size: .82rem; line-height: 1.5; }
+.cycle-form label { display: grid; gap: 6px; font-size: .86rem; font-weight: 600; }
+.cycle-form label small { font-weight: 400; }
+.cycle-form :is(input, select) { min-height: 36px; padding: 0 10px; font: inherit; }
+.cycle-error { margin: 0; color: var(--tn-neg, #f0616d); font-size: .84rem; }
+.cycle-form footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.cycle-form footer button { min-height: 36px; padding: 0 16px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.cycle-form footer .secondary { border: 1px solid var(--tn-border, #222d3b); background: transparent; color: inherit; }

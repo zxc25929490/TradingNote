@@ -9,6 +9,9 @@
   <script src="../shared/cloud-sync.js?v=20261102-2"></script>
   <script src="../shared/undo.js?v=20261117-3"></script>
   <script src="../shared/page-tabs.js?v=20261127-1"></script>
+  <script src="../shared/i18n.js?v=20261204-2"></script>
+  <script src="../shared/embed.js?v=20261204-2"></script>
+  <script src="../shared/chart-kit.js?v=20261204-5"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
@@ -18,7 +21,7 @@
     <link rel="stylesheet" href="income-goals.css?v=20261029-7" />
     <link rel="stylesheet" href="advanced-analytics.css?v=20261004-4" />
     <link rel="stylesheet" href="start-here.css?v=20261016-2" />
-    <link rel="stylesheet" href="account-overview.css?v=20261127-1" />
+    <link rel="stylesheet" href="account-overview.css?v=20261204-2" />
     <link rel="stylesheet" href="tp-analysis.css?v=20261029-7" />
     <link rel="stylesheet" href="breakpoint-compare.css?v=20261030-3" />
     <link rel="stylesheet" href="mindset.css?v=20261030-2" />
@@ -32,7 +35,7 @@
   <link rel="stylesheet" href="../shared/cursor-fx.css?v=20261029-1">
   <link rel="stylesheet" href="../shared/sidebar.css?v=20261127-1">
   <link rel="stylesheet" href="responsive.css?v=20261030-2">
-  <link rel="stylesheet" href="../shared/theme.css?v=20261127-2">
+  <link rel="stylesheet" href="../shared/theme.css?v=20261204-5">
   </head>
   <body>
     <aside class="sidebar">
@@ -296,6 +299,7 @@
                   <select id="accountCurrencyInput"><option>USD</option><option>TWD</option><option>EUR</option><option>GBP</option><option>JPY</option></select>
                 </label>
                 <label>初始資金 <input id="initialBalanceInput" type="number" min="1" step="0.01" value="100000" /></label>
+                <label>本帳戶開始日期 <input id="accountStartInput" type="date" /><small>這天以前的交易不算進本帳戶的餘額與挑戰目標；留空表示全部期間。換新帳戶請用帳戶總覽的「換新帳戶」。</small></label>
               </fieldset>
               <fieldset id="challengeRulesFields" class="rules-section" hidden>
                 <legend>挑戰規則</legend>
@@ -1120,9 +1124,9 @@
     <script src="../shared/stats.js?v=20261016-1"></script>
     <script src="advanced-analytics.js?v=20261016-1"></script>
     <script src="start-here.js?v=20261126-1"></script>
-    <script src="account-book.js?v=20261102-1"></script>
+    <script src="account-book.js?v=20261204-1"></script>
     <script src="account-tools.js?v=20261102-1"></script>
-    <script src="account-overview.js?v=20261102-2"></script>
+    <script src="account-overview.js?v=20261204-2"></script>
     <script src="tp-analysis.js?v=20260828-9"></script>
     <script src="income-goals.js?v=20260919-1"></script>
     <script src="breakpoint-compare.js?v=20261102-1"></script>
@@ -1130,7 +1134,7 @@
     <script src="sample-health.js?v=20261105-1"></script>
     <script src="breakpoint-manager.js?v=20261102-1"></script>
     <script src="session-videos.js?v=20261203-1"></script>
-    <script src="app.js?v=20261203-1"></script>
+    <script src="app.js?v=20261204-2"></script>
     <script src="effects.js?v=20261029-1"></script>
     <script src="../shared/sidebar.js?v=20261127-3"></script>
     <script src="responsive.js?v=20261017-1"></script>

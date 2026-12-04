@@ -178,7 +178,8 @@ for (const system of ["live-system", "research-system", "review-system", "analys
   const syncAt = html.indexOf("../shared/cloud-sync.js");
   assert.ok(syncAt > 0 && syncAt < html.indexOf("</head>"), `${system} loads cloud-sync in <head>`);
 }
-assert.match(read("scripts/build-pages.mjs"), /url=live-system\/index\.html/);
+assert.match(read("scripts/build-pages.mjs"), /url=app\/index\.html/, "the root page opens the app shell");
+assert.match(read("scripts/build-pages.mjs"), /"app", "sw\.js"/, "the service worker is copied to the site root");
 
 // Editing the same trade on both devices does not silently overwrite either version.
 phone.localStorage.setItem("tradingnote.localTrades", JSON.stringify([{ localId: "c1", r: 8 }, { localId: "phone-only", r: 1 }]));

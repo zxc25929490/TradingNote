@@ -54,6 +54,22 @@
   // ---------------------------------------------------------------- sections
   // Only challenge-type accounts are judged against prop-firm rules; a normal account just tracks itself.
   const isChallenge = (model) => ["challenge", "verification", "funded"].includes(model.rules.phase);
+  const OUTCOME = { passed: ["pass", "通過"], failed: ["breach", "未通過"] };
+
+  // Account cycles: switch between the live account and archived ones; start a new one.
+  function cycleControls(model) {
+    const list = model.cycles || [];
+    const select = list.length > 1 ? `<label class="acct-cycle-pick"><span>帳戶</span>
+      <select data-cycle-select aria-label="切換帳戶">${list.map((cycle) => `<option value="${esc(cycle.id)}" ${cycle.id === model.cycle?.id ? "selected" : ""}>${esc(cycle.name || "帳戶")} · ${esc(cycle.period)}${cycle.current ? "（目前）" : OUTCOME[cycle.outcome] ? ` · ${OUTCOME[cycle.outcome][1]}` : ""}</option>`).join("")}</select></label>` : "";
+    return `${select}<button type="button" class="acct-new-cycle" data-new-cycle title="封存目前帳戶的餘額與挑戰目標，從指定日期開始新帳戶；交易紀錄不變">＋ 換新帳戶</button>`;
+  }
+  function cycleBanner(model) {
+    if (!model.cycle || model.cycle.current) return "";
+    const outcome = OUTCOME[model.cycle.outcome];
+    return `<div class="acct-cycle-banner" role="status">
+      <span>正在查看已封存的帳戶 <b>${esc(model.cycle.name)}</b> · ${esc(model.cycle.period)}${outcome ? ` · <span class="acct-status ${outcome[0]}">${outcome[1]}</span>` : ""}</span>
+      <button type="button" data-cycle-view="current">回到目前帳戶</button></div>`;
+  }
 
   function header(model) {
     const challenge = isChallenge(model);
@@ -70,17 +86,20 @@
             ${challenge ? `<span class="acct-status ${status[0]}">${status[1]}</span>` : ""}
             ${challenge && phase ? `<span class="acct-chip">${esc(phase)}</span>` : `<span class="acct-chip">一般帳戶</span>`}
             <span class="acct-chip">初始資金 ${money(model.initial, 0)}</span>
+            ${model.cycle?.startDate ? `<span class="acct-chip">本帳戶 ${esc(model.cycle.period)}</span>` : ""}
             <span class="acct-chip">${first ? `${esc(first)} – ${esc(last)}` : "尚無交易"}</span>
           </div>
         </div>
         <div class="acct-head-actions">
-          <div class="acct-seg" role="group" aria-label="帳戶類型">
+          ${cycleControls(model)}
+          ${model.cycle && !model.cycle.current ? "" : `<div class="acct-seg" role="group" aria-label="帳戶類型">
             <button type="button" data-account-mode="personal" class="${challenge ? "" : "on"}">一般帳戶</button>
             <button type="button" data-account-mode="challenge" class="${challenge ? "on" : ""}">挑戰帳戶</button>
           </div>
-          <a class="acct-link" href="#objectives">${challenge ? "挑戰規則設定" : "帳戶設定"} →</a>
+          <a class="acct-link" href="#objectives">${challenge ? "挑戰規則設定" : "帳戶設定"} →</a>`}
         </div>
-      </header>`;
+      </header>
+      ${cycleBanner(model)}`;
   }
 
   function kpis(model, extra) {
@@ -318,24 +337,14 @@
   function drawChart(canvas, model) {
     const styles = getComputedStyle(canvas.closest(".acct"));
     const color = (name) => styles.getPropertyValue(name).trim();
-    const dpr = window.devicePixelRatio || 1;
-    const width = Math.max(260, canvas.clientWidth);
-    const height = canvas.clientHeight || 300;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
     const isBalance = chartState.mode === "balance";
     let running = 0;
     const values = isBalance
       ? model.balancePoints.map((point) => point.balance)
       : [0, ...model.trades.map((trade) => (running += Number(trade.r) || 0))];
+    const dates = isBalance ? model.balancePoints.map((point) => point.date) : ["", ...model.trades.map((trade) => trade.date)];
     if (values.length < 2) {
-      ctx.fillStyle = color("--acct-muted");
-      ctx.font = "13px Inter, system-ui, sans-serif";
-      ctx.fillText("尚無足夠交易可繪製曲線", 16, height / 2);
+      window.TradingNoteCharts.line(canvas, { series: [], emptyText: "尚無足夠交易可繪製曲線" });
       return null;
     }
     const peak = Math.max(model.initial, ...model.balancePoints.map((point) => point.balance));
@@ -350,78 +359,20 @@
           { value: model.initial, label: "初始資金", color: color("--acct-muted") },
           { value: peak, label: "歷史高點", color: color("--acct-pos") },
         ]).filter((ref) => Number.isFinite(ref.value))
-      : [{ value: 0, label: "0R", color: color("--acct-muted") }];
-    const all = [...values, ...refs.map((ref) => ref.value)];
-    let low = Math.min(...all);
-    let high = Math.max(...all);
-    const padding = (high - low || 1) * 0.08;
-    low -= padding;
-    high += padding;
-    const narrow = width < 480;
-    const left = 64;
-    const right = narrow ? 76 : 92;
-    const top = 14;
-    const bottom = 26;
-    const x = (index) => left + (index / (values.length - 1)) * (width - left - right);
-    const y = (value) => top + (1 - (value - low) / (high - low)) * (height - top - bottom);
+      : [];
     const label = (value) => (isBalance ? money(value, 0) : `${value.toFixed(1)}R`);
-
-    // grid + y axis
-    ctx.font = "11px Inter, system-ui, sans-serif";
-    ctx.textBaseline = "middle";
-    for (let i = 0; i <= 4; i += 1) {
-      const value = low + ((high - low) * i) / 4;
-      ctx.strokeStyle = color("--acct-grid");
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(left, Math.round(y(value)) + 0.5);
-      ctx.lineTo(width - right, Math.round(y(value)) + 0.5);
-      ctx.stroke();
-      ctx.fillStyle = color("--acct-muted");
-      ctx.textAlign = "right";
-      ctx.fillText(label(value), left - 8, y(value));
-    }
-    // x axis dates (first, middle, last)
-    const dates = isBalance ? model.balancePoints.map((point) => point.date) : ["", ...model.trades.map((trade) => trade.date)];
-    ctx.textAlign = "center";
-    ctx.textBaseline = "alphabetic";
-    (narrow ? [1, values.length - 1] : [1, Math.floor(values.length / 2), values.length - 1]).forEach((index) => {
-      if (dates[index]) ctx.fillText(dates[index], Math.min(width - right - 30, Math.max(left + 30, x(index))), height - 6);
+    const compactMoney = (value) => window.TradingNoteCharts.compact(value);
+    // Shared chart kit: round ticks, reference lines, latest value pinned on the right.
+    const g = window.TradingNoteCharts.line(canvas, {
+      series: [{ values, color: color("--acct-line"), area: true }],
+      height: canvas.clientHeight || 300,
+      zero: !isBalance,
+      yFormat: isBalance ? compactMoney : (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)}R`,
+      xLabels: dates,
+      refs,
+      tooltip: false,
     });
-    // reference lines
-    for (const ref of refs) {
-      ctx.strokeStyle = ref.color;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(left, y(ref.value));
-      ctx.lineTo(width - right, y(ref.value));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = ref.color;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(ref.label, width - right + 8, y(ref.value) - 7);
-      ctx.fillText(label(ref.value), width - right + 8, y(ref.value) + 7);
-    }
-    // area + line
-    const line = color("--acct-line");
-    const gradient = ctx.createLinearGradient(0, top, 0, height - bottom);
-    gradient.addColorStop(0, color("--acct-area"));
-    gradient.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.beginPath();
-    values.forEach((value, index) => (index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value))));
-    ctx.lineTo(x(values.length - 1), height - bottom);
-    ctx.lineTo(x(0), height - bottom);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.beginPath();
-    values.forEach((value, index) => (index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value))));
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "round";
-    ctx.stroke();
-    return { values, dates, x, y, label, left, right, width };
+    return g && { values, dates, x: g.px, y: g.py, label, left: g.left, right: g.right, width: g.width };
   }
 
   function attachChartHover(canvas, tooltip, getGeometry) {
@@ -451,7 +402,7 @@
     const extra = tradeStats(model);
     container.innerHTML = `<div class="acct">
       ${header(model)}
-      <p class="acct-muted">帳戶餘額涵蓋本帳戶全部斷點並排除歷史副本重複計算，不受下方交易篩選影響。金額以 ${esc(currency)} 計，含已登記資金異動，不含未平倉浮動損益。</p>
+      <p class="acct-muted">帳戶餘額涵蓋本帳戶全部斷點並排除歷史副本重複計算，不受下方交易篩選影響${model.cycle?.startDate || model.cycle?.endDate ? `；只計 ${esc(model.cycle.period)} 的交易（共 ${model.trades.length} / ${model.allTradeCount ?? model.trades.length} 筆），其餘紀錄仍保留在交易紀錄與分析` : ""}。金額以 ${esc(currency)} 計，含已登記資金異動，不含未平倉浮動損益。</p>
       ${kpis(model, extra)}
       ${model.filteredStats ? `<article class="acct-card"><div class="acct-card-head"><h3>所選交易績效</h3><span class="acct-muted">${esc(model.filteredLabel)} · ${model.filteredCount} 筆</span></div><p>淨損益 <strong class="${tone(model.filteredStats.totalProfit)}">${signedMoney(model.filteredStats.totalProfit)}</strong> · 累積 ${rText(model.filteredStats.totalR)} · 勝率 ${model.filteredStats.decided ? `${model.filteredStats.winRate.toFixed(1)}%` : "—"}</p><small class="acct-muted">商品、結果、日期等篩選只影響這組績效，不代表帳戶實際餘額。</small></article>` : ""}
       <div class="acct-grid main">
@@ -544,6 +495,9 @@
     document.addEventListener("click", (event) => {
       const container = event.target.closest?.("#accountOverview");
       if (!container) return;
+      if (event.target.closest("[data-new-cycle]")) { root.TradingNoteStartCycle?.(); return; }
+      const cycleView = event.target.closest("[data-cycle-view]");
+      if (cycleView) { root.TradingNoteViewCycle?.(cycleView.dataset.cycleView); return; }
       const accountMode = event.target.closest("[data-account-mode]");
       if (accountMode) { root.TradingNoteSetAccountMode?.(accountMode.dataset.accountMode); return; }
       if (event.target.closest("[data-day-close]")) { calendarState.selected = null; rerender(container); return; }
@@ -555,6 +509,10 @@
       if (cal) { calendarState.offset += Number(cal.dataset.cal); rerender(container); return; }
       const row = event.target.closest("[data-trade-id]");
       if (row) root.TradingNoteOpenTrade?.(row.dataset.tradeId);
+    });
+    document.addEventListener("change", (event) => {
+      const select = event.target.closest?.("#accountOverview [data-cycle-select]");
+      if (select) root.TradingNoteViewCycle?.(select.value);
     });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;

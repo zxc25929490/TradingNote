@@ -1,9 +1,26 @@
-/* TradingNote theme — one restrained, prop-firm style palette for all four systems.
+/* TradingNote theme — "Quantum": see-through violet → cyan glass over aurora light (dark), with a
+   matching violet accent in light mode. One palette for all four systems and the app shell.
    html[data-theme] is set before first paint by each page's head script and switched from the sidebar
    (see sidebar.js). Colour is reserved for profit / loss, status and the single blue accent.
    Loaded after every system stylesheet: it also re-points each system's own legacy tokens. */
 
+/* Type: Inter for Latin and figures (tabular, slashed zero off, straight-sided 1), Noto Sans TC for
+   Chinese. Served by Google Fonts in slices, so a page only downloads the characters it shows;
+   offline it falls back to the system UI fonts. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap");
+
+:root {
+  --tn-font: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei", sans-serif;
+  /* Figures (KPI values, chart axes, tooltips) are monospaced, like a trading terminal. */
+  --tn-font-num: "JetBrains Mono", "Noto Sans TC", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
+  --tn-font-mono: var(--tn-font-num);
+  /* Type scale (px): 11 caption · 12 label · 13 body · 15 card title · 20 section · 26 hero number */
+  --tn-text-xs: 11px; --tn-text-sm: 12px; --tn-text-md: 13px; --tn-text-lg: 15px; --tn-text-xl: 20px; --tn-text-hero: 26px;
+}
+
 html[data-theme="light"] {
+  --tn-chart-grid: rgba(27, 36, 51, .07);
+  --tn-chart-axis: rgba(27, 36, 51, .22);
   color-scheme: light;
   /* Softer than paper white: a grey page, off-white cards, softened ink (less glare). */
   --tn-bg: #e7ebf0;
@@ -15,9 +32,16 @@ html[data-theme="light"] {
   --tn-ink: #1b2433;
   --tn-ink-2: #3a4556;
   --tn-muted: #5b6676;
-  --tn-accent: #1f6feb;
-  --tn-accent-hover: #1a5fd0;
-  --tn-accent-fill: #1f6feb;
+  --tn-accent: #5b4fd6;
+  --tn-accent-hover: #4b40c0;
+  --tn-accent-fill: #5b4fd6;
+  --tn-accent-2: #0e9f95;
+  --tn-sheen: linear-gradient(transparent, transparent);
+  --tn-backdrop: none;
+  --tn-solid: #f6f7f9;
+  --tn-chart-stroke-2: #0e9f95; --tn-chart-glow: 0; --tn-chart-fill: gradient; --tn-chart-fill-alpha: .18;
+  --tn-chart-grid-style: dashed; --tn-chart-smooth: 0; --tn-chart-pill: solid;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 1.5; --tn-chart-ma: #0e9f95;
   --tn-on-accent: #ffffff;
   --tn-pos: #12805c;
   --tn-neg: #c8372d;
@@ -31,27 +55,44 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --tn-bg: #0b0f14;
-  --tn-surface: #121821;
-  --tn-surface-2: #161e29;
-  --tn-surface-3: #1b2431;
-  --tn-border: #222d3b;
-  --tn-border-strong: #2e3b4d;
-  --tn-ink: #e6edf3;
-  --tn-ink-2: #c3ccd7;
-  --tn-muted: #8b98a8;
-  --tn-accent: #5b9cff;
-  --tn-accent-hover: #7cb0ff;
-  --tn-accent-fill: #2563eb; /* filled buttons: white text needs a deeper blue than the text accent */
+  /* Quantum: the page is deep space lit by aurora light; every surface is tinted, see-through glass. */
+  --tn-bg: #04050b;
+  --tn-surface: rgba(20, 22, 46, .46);
+  --tn-surface-2: rgba(36, 40, 78, .34);
+  --tn-surface-3: rgba(62, 68, 120, .38);
+  --tn-solid: #0e1024;                 /* where glass cannot work: menus, native options */
+  --tn-border: rgba(160, 168, 255, .13);
+  --tn-border-strong: rgba(160, 168, 255, .26);
+  --tn-ink: #eef0ff;
+  --tn-ink-2: #c3c7ec;
+  --tn-muted: #8b91bb;
+  --tn-accent: #a597ff;                /* text and icons; lighter than the fill for contrast */
+  --tn-accent-hover: #bdb3ff;
+  --tn-accent-fill: #7c6cff;
+  --tn-accent-2: #2ee6d6;
   --tn-on-accent: #ffffff;
-  --tn-pos: #3ccf91;
-  --tn-neg: #f0616d;
-  --tn-warn: #f5a623;
-  --tn-info: #38bdf8;
-  --tn-violet: #a78bfa;
-  --tn-sidebar: #0e131a;
-  --tn-shadow: none;
-  --tn-shadow-lg: 0 18px 48px rgba(0, 0, 0, .45);
+  --tn-pos: #2ee6a0;
+  --tn-neg: #ff5c7a;
+  --tn-warn: #ffc857;
+  --tn-info: #2ee6d6;
+  --tn-violet: #b49bff;
+  --tn-sidebar: rgba(10, 12, 26, .42);
+  --tn-shadow: 0 18px 50px -24px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .07);
+  --tn-shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --tn-sheen: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .012) 38%, rgba(255, 255, 255, 0) 60%);
+  --tn-backdrop: blur(22px) saturate(165%);
+  --tn-gradient: linear-gradient(90deg, #7c6cff, #2ee6d6);
+  --tn-aurora:
+    radial-gradient(1100px 640px at 8% -12%, rgba(124, 108, 255, .30), transparent 60%),
+    radial-gradient(900px 600px at 102% 6%, rgba(46, 230, 214, .15), transparent 60%),
+    radial-gradient(1000px 700px at 46% 115%, rgba(180, 76, 255, .17), transparent 62%),
+    radial-gradient(700px 500px at 70% 45%, rgba(46, 139, 255, .08), transparent 60%);
+  /* chart style (shared/chart-kit.js) */
+  --tn-chart-grid: rgba(150, 160, 255, .09);
+  --tn-chart-axis: rgba(150, 160, 255, .32);
+  --tn-chart-stroke-2: #2ee6d6; --tn-chart-glow: 8; --tn-chart-fill: gradient; --tn-chart-fill-alpha: .24;
+  --tn-chart-grid-style: dashed; --tn-chart-smooth: 0; --tn-chart-pill: solid; --tn-chart-pill-ink: #050611;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 1.5; --tn-chart-candle: solid; --tn-chart-ma: #2ee6d6;
 }
 
 /* Every system's own token names, re-pointed at the shared palette (body too: live-system sets its
@@ -86,13 +127,57 @@ html[data-theme],
 html[data-theme] body {
   background: var(--tn-bg);
   color: var(--tn-ink);
-  font-family: Inter, "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
+  font-family: var(--tn-font);
+  font-feature-settings: "cv11", "ss03", "tnum";
   font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 html[data-theme] body::before,
 html[data-theme] body::after { content: none; }
-html[data-theme] :is(h1, h2, h3, h4) { letter-spacing: -.01em; }
+/* Every system had its own font stack; one stack everywhere (form controls inherit it too). */
+html[data-theme] :is(body, button, input, select, textarea, table, h1, h2, h3, h4, h5, h6, p, span, strong, b, small, label, td, th, li, a, em) {
+  font-family: var(--tn-font);
+}
+html[data-theme] :is(h1, h2, h3, h4) { letter-spacing: -.018em; font-weight: 650; }
+html[data-theme] :is(h1) { letter-spacing: -.025em; }
+/* Figures: KPI values and money read as numbers — tighter tracking, never proportional digits. */
+html[data-theme] :is(strong, b, td, th, input[type="number"], output, .value, [class*="metric"] strong, [class*="kpi"] strong) {
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme] :is([class*="kpi"], [class*="metric"], [class*="stat"]) strong {
+  letter-spacing: -.02em;
+  font-weight: 650;
+}
+/* Small caps-style eyebrows (TRADING RESEARCH SYSTEM, BACKTEST QUALITY GAP…): quieter and even. */
+html[data-theme] :is(.eyebrow, small.eyebrow, [class*="eyebrow"]) {
+  font-size: var(--tn-text-xs);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Hover layer drawn by shared/chart-kit.js: crosshair, dots and tooltip. */
+.tn-chart-hover { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.tn-chart-hover.on { opacity: 1; }
+.tn-chart-x { position: absolute; width: 0; border-left: 1px dashed var(--tn-chart-axis); }
+.tn-chart-y { position: absolute; height: 0; border-top: 1px dashed var(--tn-chart-axis); }
+.tn-chart-ytag { position: absolute; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; font: 600 10.5px/1.3 var(--tn-font-num); background: var(--tn-ink); color: var(--tn-bg); white-space: nowrap; }
+.tn-chart-hover:not(.full) .tn-chart-y, .tn-chart-hover:not(.full) .tn-chart-ytag { display: none; }
+.tn-chart-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--tn-bg), 0 0 10px currentColor; }
+.tn-chart-tip {
+  position: absolute; min-width: 110px; padding: 8px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--tn-surface-3) 92%, transparent); border: 1px solid var(--tn-border-strong);
+  box-shadow: var(--tn-shadow-lg); backdrop-filter: blur(16px) saturate(160%);
+  font: 500 11.5px/1.45 var(--tn-font-num); color: var(--tn-ink); white-space: nowrap;
+  transition: left .08s linear, top .08s linear;
+}
+.tn-chart-tip small { display: block; margin-bottom: 4px; color: var(--tn-muted); font-size: 11px; }
+.tn-chart-tip span { display: flex; align-items: center; gap: 6px; }
+.tn-chart-tip span i { width: 8px; height: 2px; border-radius: 2px; }
+.tn-chart-tip span b { margin-left: auto; padding-left: 12px; font-weight: 650; }
 html[data-theme] ::selection { background: color-mix(in srgb, var(--tn-accent) 24%, transparent); }
 html[data-theme] a { color: var(--tn-accent); }
 
@@ -101,7 +186,8 @@ html[data-theme] .sidebar {
   background: var(--tn-sidebar);
   border-right: 1px solid var(--tn-border);
   box-shadow: none;
-  backdrop-filter: none;
+  backdrop-filter: var(--tn-backdrop);
+  -webkit-backdrop-filter: var(--tn-backdrop);
 }
 /* Brand: the same mark and name in every system. */
 html[data-theme] .sidebar .brand {
@@ -318,14 +404,21 @@ html[data-theme] :is(
   .income-goal-card, .detail-block, .section-card
 ) {
   border-color: var(--tn-border);
-  background: var(--tn-surface);
+  background: var(--tn-sheen), var(--tn-surface);
   box-shadow: var(--tn-shadow);
+  backdrop-filter: var(--tn-backdrop);
+  -webkit-backdrop-filter: var(--tn-backdrop);
+}
+/* glass inside glass stays light: nested cards drop the blur and most of the tint */
+html[data-theme="dark"] :is(.card, .panel, .chart-card, .stat-card, .section-card, .detail-block) :is(.card, .panel, .metric, .kpi, .stat-card, .detail-block) {
+  background: rgba(255, 255, 255, .025);
   backdrop-filter: none;
 }
 html[data-theme] dialog {
   border: 1px solid var(--tn-border);
   border-radius: 12px;
-  background: var(--tn-surface);
+  background: var(--tn-sheen), color-mix(in srgb, var(--tn-solid) 84%, transparent);
+  backdrop-filter: blur(28px) saturate(170%);
   color: var(--tn-ink);
   box-shadow: var(--tn-shadow-lg);
 }
@@ -347,7 +440,8 @@ html[data-theme] :is(input, select, textarea):focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tn-accent) 22%, transparent);
 }
 html[data-theme] :is(input, textarea)::placeholder { color: var(--tn-muted); opacity: .8; }
-html[data-theme] select option { background: var(--tn-surface); color: var(--tn-ink); }
+html[data-theme] select option { background: var(--tn-solid); color: var(--tn-ink); }
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { background-color: rgba(6, 8, 20, .42); }
 html[data-theme] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--tn-accent); }
 
 html[data-theme] :is(.primary, .primary-button, button.primary, .btn-primary, .actions > button:not(.secondary)) {
@@ -368,6 +462,7 @@ html[data-theme] :is(.primary, .primary-button, button.primary, .btn-primary, .a
 html[data-theme] table { border-color: var(--tn-border); }
 html[data-theme] th {
   background: var(--tn-surface-2);
+  backdrop-filter: var(--tn-backdrop);
   color: var(--tn-muted);
   font-weight: 600;
   letter-spacing: .02em;
@@ -411,3 +506,59 @@ html[data-theme] .page-tabs button[aria-selected="true"] { background: var(--tn-
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.theme-fading,
 html.theme-fading * { transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease, fill 280ms ease !important; }
+
+/* ---- Quantum (dark): aurora page, gradient buttons, monospaced figures ---- */
+html[data-theme="dark"] { background: var(--tn-aurora), var(--tn-bg); background-attachment: fixed; }
+html[data-theme="dark"] body { background: transparent; }
+/* Inside the app shell the shell paints the (moving) aurora; the page stays clear so it shows through. */
+html.tn-embed[data-theme="dark"] { background: transparent; }
+html[data-theme="dark"] :is(.primary, .primary-button, button.primary, .btn-primary, .actions > button:not(.secondary)) {
+  border-color: transparent;
+  background: var(--tn-gradient);
+  color: #050611;
+  box-shadow: 0 8px 24px -10px rgba(124, 108, 255, .8);
+}
+html[data-theme="dark"] :is(.primary, .primary-button, button.primary, .btn-primary, .actions > button:not(.secondary)):hover {
+  border-color: transparent;
+  background: var(--tn-gradient);
+  filter: brightness(1.1);
+}
+html[data-theme="dark"] .sidebar .brand > b { background: var(--tn-gradient); color: #050611; box-shadow: 0 0 18px -4px #7c6cff; }
+html[data-theme="dark"] :is(#nav, .sidebar nav) :is(a, button):not(.nav-group-toggle).active {
+  background: linear-gradient(90deg, rgba(124, 108, 255, .22), rgba(46, 230, 214, .06));
+  box-shadow: inset 2px 0 0 var(--tn-accent-2);
+}
+html[data-theme="dark"] .sidebar :is(a, button).active .nav-icon { color: var(--tn-accent-2); filter: drop-shadow(0 0 6px rgba(46, 230, 214, .6)); }
+html[data-theme="dark"] :is(.pos, .metrics .pos b) { text-shadow: 0 0 16px rgba(46, 230, 160, .28); }
+html[data-theme="dark"] :is(.neg, .metrics .neg b) { text-shadow: 0 0 16px rgba(255, 92, 122, .24); }
+html[data-theme="dark"] .page-tabs button[aria-selected="true"] { background: var(--tn-surface-3); color: var(--tn-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+/* KPI and metric figures read as terminal numbers */
+html[data-theme] :is([class*="kpi"], [class*="metric"], [class*="stat-card"]) :is(strong, b.value, .value) { font-family: var(--tn-font-num); letter-spacing: -.03em; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(160, 168, 255, .2); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+html[data-theme="dark"] ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+/* 帳戶總覽 (live-system/account-overview.css) keeps its own --acct-* palette: point it at the theme. */
+html[data-theme] .acct, html[data-theme] body.dark .acct {
+  --acct-bg: transparent;
+  --acct-surface: var(--tn-surface);
+  --acct-surface-2: var(--tn-surface-2);
+  --acct-border: var(--tn-border);
+  --acct-grid: var(--tn-chart-grid);
+  --acct-ink: var(--tn-ink);
+  --acct-muted: var(--tn-muted);
+  --acct-pos: var(--tn-pos);
+  --acct-neg: var(--tn-neg);
+  --acct-warn: var(--tn-warn);
+  --acct-line: var(--tn-accent-fill);
+  --acct-area: color-mix(in srgb, var(--tn-accent-fill) 18%, transparent);
+  --acct-accent: var(--tn-accent);
+  --acct-shadow: var(--tn-shadow);
+}
+html[data-theme] :is(.acct-kpis, .acct-card) { background: var(--tn-sheen), var(--acct-surface); backdrop-filter: var(--tn-backdrop); -webkit-backdrop-filter: var(--tn-backdrop); }
+/* Sticky filter bar: frosted, so what scrolls under it blurs instead of showing through. */
+html[data-theme="dark"] .filters {
+  border-color: var(--tn-border);
+  /* blur cannot reach through the shell frame, so the tint carries it */
+  background: var(--tn-sheen), color-mix(in srgb, var(--tn-solid) 92%, transparent);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: var(--tn-shadow);
+}

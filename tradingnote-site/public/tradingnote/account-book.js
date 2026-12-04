@@ -74,5 +74,63 @@
     }
     return applyChanges(remote, ours, "after");
   }
-  root.TradingNoteAccountBook = { DEFAULT_ID, accountOf, ledger, cashEntry, diff, undo, canUndo, rebase };
+  // ---- Account cycles ----------------------------------------------------------------------------
+  // A prop-firm account gets replaced (challenge failed → new challenge, passed → verification /
+  // funded) while the trades stay in the same breakpoints. Each cycle is one such account: its own
+  // name, balance and rules, covering the trades dated [startDate, endDate). The live cycle sits in
+  // the account's rules (rules.startDate); the closed ones are kept in rules.cycles, oldest first.
+  const CYCLE_FIELDS = ["name", "phase", "currency", "initialBalance", "profitTargetPercent", "dailyLossPercent", "maxLossPercent", "minimumDays", "lossMode"];
+  const pickCycle = (rules) => Object.fromEntries(CYCLE_FIELDS.filter((key) => rules[key] !== undefined).map((key) => [key, rules[key]]));
+  const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+  function cycles(rules) {
+    const past = (Array.isArray(rules.cycles) ? rules.cycles : []).map((cycle) => ({ ...cycle, current: false }));
+    return [...past, { ...pickCycle(rules), id: "current", startDate: rules.startDate || "", endDate: "", current: true }];
+  }
+  function cycleOf(rules, id) {
+    const list = cycles(rules);
+    return list.find((cycle) => cycle.id === id) || list.at(-1);
+  }
+  function inCycle(date, cycle) {
+    const day = String(date || "").slice(0, 10);
+    return (!cycle?.startDate || day >= cycle.startDate) && (!cycle?.endDate || day < cycle.endDate);
+  }
+  // Close the live cycle on next.startDate and open a new one with the given name / phase / balance;
+  // the challenge percentages carry over unless next overrides them.
+  function startCycle(rules, next, closedAt = new Date().toISOString()) {
+    if (!isDate(next.startDate)) throw new Error("請填寫新帳戶的開始日期。");
+    if (rules.startDate && next.startDate <= rules.startDate) throw new Error(`新帳戶的開始日期要晚於目前帳戶的開始日（${rules.startDate}）。`);
+    const balance = Number(next.initialBalance);
+    if (!Number.isFinite(balance) || balance <= 0) throw new Error("請填寫新帳戶的初始資金。");
+    const past = Array.isArray(rules.cycles) ? rules.cycles : [];
+    const closed = {
+      ...pickCycle(rules),
+      id: `cycle-${past.length + 1}-${rules.startDate || "start"}`,
+      startDate: rules.startDate || "",
+      endDate: next.startDate,
+      outcome: ["passed", "failed"].includes(next.outcome) ? next.outcome : "",
+      closedAt,
+    };
+    return {
+      ...rules,
+      ...pickCycle(next),
+      name: String(next.name || "").trim().slice(0, 40) || rules.name,
+      initialBalance: Math.round(balance * 100) / 100,
+      startDate: next.startDate,
+      accountTypeConfirmed: true,
+      cycles: [...past, closed],
+    };
+  }
+  // Move the live cycle's start (帳戶設定): the previous cycle's end follows so no day falls between.
+  function moveCycleStart(rules, startDate) {
+    if (startDate && !isDate(startDate)) throw new Error("開始日期格式不正確。");
+    const past = Array.isArray(rules.cycles) ? rules.cycles.map((cycle) => ({ ...cycle })) : [];
+    const previous = past.at(-1);
+    if (previous) {
+      if (!startDate || startDate <= (previous.startDate || "")) throw new Error(`開始日期要晚於上一個帳戶的開始日（${previous.startDate || "最早"}）。`);
+      previous.endDate = startDate;
+    }
+    return { ...rules, startDate: startDate || "", cycles: past };
+  }
+
+  root.TradingNoteAccountBook = { DEFAULT_ID, accountOf, ledger, cashEntry, diff, undo, canUndo, rebase, cycles, cycleOf, inCycle, startCycle, moveCycleStart };
 })(typeof window !== "undefined" ? window : globalThis);

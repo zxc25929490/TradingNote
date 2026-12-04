@@ -65,10 +65,11 @@ const env = { window: { TradingNoteAccountBook: book }, localStorage: storage, c
  computeStats: (items) => ({ totalProfit: items.reduce((sum, t) => sum + Number(t.profit || 0), 0), totalR: 0 }),
 };
 vm.createContext(env);
-const functions = ["liveBatchLabel", "storedArray", "activeAccount", "loadAccounts", "accountBatches", "accountTrades", "accountDomain", "persistAccountDomain", "switchAccount", "saveLocalTrades", "saveLiveBatches", "saveAccountRules", "normalizeAccountRules", "loadAccountRules", "isAllLiveView", "uniqueAcrossLiveBatches", "tradesForActiveView", "tradeIdentityFingerprint", "fingerprintNumber", "normalizeDateValue", "normalizeTimeValue", "computeDailySummaries", "groupTradesByDate", "evaluateObjectives", "buildAccountOverview", "renderAccountOverview"];
+const functions = ["liveBatchLabel", "storedArray", "activeAccount", "loadAccounts", "accountBatches", "accountTrades", "accountDomain", "persistAccountDomain", "switchAccount", "saveLocalTrades", "saveLiveBatches", "saveAccountRules", "normalizeAccountRules", "loadAccountRules", "isAllLiveView", "uniqueAcrossLiveBatches", "tradesForActiveView", "tradeIdentityFingerprint", "fingerprintNumber", "normalizeDateValue", "normalizeTimeValue", "computeDailySummaries", "groupTradesByDate", "evaluateObjectives", "buildAccountOverview", "renderAccountOverview", "viewedCycle", "currentCycle", "cycleTrades", "cyclePeriod"];
 vm.runInContext(source.slice(0, source.indexOf("const DEFAULT_RESEARCH_RULES")) + `
 var accountRules=loadAccountRules(), accounts=loadAccounts(accountRules), cashflows=[], activeAccountId="account-default";
 var localTrades=[], liveBatches=[{ id:"live-default", name:"original", accountId:activeAccountId }], deletedTrades=new Set(), activeLiveBatch="live-default", trades=[];
+var viewCycleId="current";
 ` + functions.map(fn).join("\n") + source.slice(source.indexOf("window.TradingNoteAccountsBridge = {"), source.indexOf("\npopulateLiveBatchOptions();")), env);
 const bridge = env.window.TradingNoteAccountsBridge;
 env.saveLiveBatches();
@@ -125,4 +126,55 @@ assert.equal(bridge.state().accounts[0].rules.name, "我的交易帳戶");
 assert.equal(bridge.state().accounts[0].rules.phase, "personal");
 assert.equal(env.accountBatches().length, 1);
 assert.equal(env.buildAccountOverview([]).currentBalance, 25000);
+
+// Account cycles: a new prop-firm account replaces the old one without touching the trades.
+{
+  const rules = { name: "FTMO 100K", phase: "challenge", initialBalance: 100000, profitTargetPercent: 10, dailyLossPercent: 5, maxLossPercent: 10, minimumDays: 4, lossMode: "static" };
+  assert.equal(book.cycles(rules).length, 1);
+  assert.equal(book.cycleOf(rules, "nope").id, "current");
+  assert.ok(book.inCycle("2020-01-01", book.cycleOf(rules, "current")), "no start date: every trade counts");
+  const next = book.startCycle(rules, { name: "FTMO 100K #2", phase: "challenge", initialBalance: 100000, startDate: "2026-03-01", outcome: "failed" }, "now");
+  assert.equal(next.startDate, "2026-03-01");
+  assert.equal(next.name, "FTMO 100K #2");
+  assert.equal(next.profitTargetPercent, 10, "challenge rules carry over");
+  assert.equal(next.cycles.length, 1);
+  assert.deepEqual({ ...next.cycles[0], id: "" }, { ...rules, id: "", startDate: "", endDate: "2026-03-01", outcome: "failed", closedAt: "now" });
+  const [old, live] = book.cycles(next);
+  assert.ok(book.inCycle("2026-02-28", old) && !book.inCycle("2026-03-01", old), "the old account ends the day before");
+  assert.ok(book.inCycle("2026-03-01", live) && !book.inCycle("2026-02-28", live));
+  assert.ok(book.inCycle("2026-03-01T10:00:00", live), "datetime strings compare by day");
+  assert.equal(book.cycleOf(next, old.id).name, "FTMO 100K");
+  // a verification account after a pass
+  const third = book.startCycle(next, { name: "Verification", phase: "verification", initialBalance: 100000, startDate: "2026-04-10", outcome: "passed" });
+  assert.equal(book.cycles(third).length, 3);
+  assert.equal(third.cycles[1].startDate, "2026-03-01");
+  assert.equal(third.cycles[1].outcome, "passed");
+  assert.notEqual(third.cycles[0].id, third.cycles[1].id);
+  assert.throws(() => book.startCycle(third, { initialBalance: 1, startDate: "2026-04-10" }), /晚於/);
+  assert.throws(() => book.startCycle(third, { initialBalance: 0, startDate: "2026-05-01" }), /初始資金/);
+  assert.throws(() => book.startCycle(third, { initialBalance: 1, startDate: "2026-02-30" }), /開始日期/);
+  // moving the live start drags the previous account's end with it
+  const moved = book.moveCycleStart(third, "2026-04-15");
+  assert.equal(moved.startDate, "2026-04-15");
+  assert.equal(moved.cycles.at(-1).endDate, "2026-04-15");
+  assert.equal(third.cycles.at(-1).endDate, "2026-04-10", "input not mutated");
+  assert.throws(() => book.moveCycleStart(third, "2026-02-01"), /晚於/);
+  assert.throws(() => book.moveCycleStart(third, ""), /晚於/, "an archived account needs a boundary");
+  assert.equal(book.moveCycleStart(rules, "").startDate, "", "the first account can span everything");
+}
 console.log("Account ledger, isolation, history, backup and filtered overview tests passed");
+
+// The overview counts only the live account's period; an archived one keeps its own balance and rules.
+{
+  vm.runInContext(`accountRules = accountBook.startCycle({ ...accountRules, initialBalance: 50000 }, { name: "New", initialBalance: 20000, startDate: "2026-03-01" });`, env);
+  const items = [{ date: "2026-02-10", profit: 300, r: 1 }, { date: "2026-03-05", profit: -100, r: -1 }];
+  const live = env.buildAccountOverview(env.cycleTrades(items, env.currentCycle()), env.currentCycle());
+  assert.equal(live.initial, 20000);
+  assert.equal(live.currentBalance, 19900);
+  assert.equal(live.cycles.length, 2);
+  const archived = vm.runInContext("accountBook.cycles(accountRules)[0]", env);
+  const past = env.buildAccountOverview(env.cycleTrades(items, archived), archived);
+  assert.equal(past.initial, 50000);
+  assert.equal(past.currentBalance, 50300);
+  assert.equal(past.cycle.period, "最早 – 2026-02-28");
+}

@@ -2,10 +2,14 @@
 
 交易紀錄與分析網站，由四個彼此連動的系統組成，全部是純前端（HTML／CSS／JavaScript），資料存在瀏覽器的 localStorage。
 
+`app/` 是整合版入口：一個 Mac 風格的 App 外殼，用一條側欄（總覽、交易、復盤、分析、策略與規則、工具）把四個系統的頁面放在一起，可中英切換、可安裝成手機／桌面 App（PWA），也能用 Tauri 包成桌面程式。
+
 ## 資料夾結構
 
 ```
 TradingNote/
+├── app/                整合版 App 外殼（Mac 風格、中英切換、PWA manifest 與 service worker）
+├── src-tauri/          Tauri 2 桌面 App 設定（視窗顯示 dist/ 的 app/）
 ├── live-system/        實盤中樞：帳戶總覽、交易紀錄｜進階：週月績效、統計分析、斷點、帳戶與目標、下單工具
 │   └── data/trades.js  內建的實盤交易資料（由 data/source 的 Excel 轉出）
 ├── research-system/    歷史回測：研究總覽、回測紀錄｜進階：規則與錯誤、策略版本、TP 模擬、導師分析
@@ -43,6 +47,8 @@ TradingNote/
 | `responsive.css` | 研究／復盤／差異分析系統的手機版版面 |
 | `cursor-fx.js/.css` | 滑鼠特效 |
 | `system-transition.js/.css` | 系統之間切換的轉場 |
+| `i18n.js` | 中英切換：語言存在 `tradingnote.lang`，英文模式依字典翻譯頁面文字，未收錄的字維持中文 |
+| `embed.js` | 頁面放進 App 外殼時隱藏自己的側欄，並依外殼指定顯示哪一頁 |
 
 ## 常用指令
 
@@ -62,7 +68,15 @@ node scripts/sync-site.mjs
 python -m http.server 8765
 ```
 
-然後開啟 `http://localhost:8765/live-system/index.html`。直接用 `file://` 開啟也可以，但部分瀏覽器會限制 localStorage。
+然後開啟 `http://localhost:8765/app/index.html`（整合版）或 `http://localhost:8765/live-system/index.html`（單一系統）。直接用 `file://` 開啟也可以，但部分瀏覽器會限制 localStorage。
+
+## 手機與桌面 App
+
+- **手機（PWA）**：照 [docs/cloudflare-deploy.md](docs/cloudflare-deploy.md) 部署後，用手機開網址 → 分享 →「加入主畫面」（iPhone Safari）或「安裝應用程式」（Android Chrome）。打開就是全螢幕 App，底部是分頁列；離線時用快取開啟。
+- **桌面（Tauri）**：需要 Node.js 與 Rust。第一次執行 `cargo install tauri-cli --version "^2"`，之後：
+  - 開發：先 `python -m http.server 8777`，再 `cargo tauri dev`
+  - 打包：`cargo tauri build`（會先跑 `node scripts/build-pages.mjs`，安裝檔在 `src-tauri/target/release/bundle/`）
+  - 桌面 App 的資料存在 App 自己的儲存空間，與瀏覽器分開；雲端同步要另外指定 API 網址（尚未做）。
 
 ## 資料儲存
 

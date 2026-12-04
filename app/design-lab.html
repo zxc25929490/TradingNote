@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-Hant" data-variant="quantum">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradingNote · 風格提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* ============================================================================================
+   TradingNote design lab — trading-terminal directions. Pick one; it becomes theme.css.
+   Shared by all four: ticker tape, market-session status bar, mono figures, HUD panel corners,
+   full crosshair with an axis readout, last-price line. The variants differ in palette, density,
+   panel finish and chart type (line or daily candles). --tn-chart-* tokens restyle every chart.
+   ============================================================================================ */
+:root {
+  --sans: "Inter", "Noto Sans TC", -apple-system, "SF Pro Text", "PingFang TC", "Segoe UI", "Microsoft JhengHei", sans-serif;
+  --mono: "JetBrains Mono", "Noto Sans TC", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.32, 1.28, .5, 1);
+  color-scheme: dark;
+  --ui: var(--sans); --num: var(--mono);
+  --radius: 10px; --radius-sm: 6px;
+  --hud: 0; --scan: 0; --text-glow: 0px;
+  --blur: 20px; --orbs: 0; --sheen: linear-gradient(transparent, transparent); --inner: 0 0 0 transparent;
+  --shadow: 0 18px 50px -24px rgba(0, 0, 0, .9);
+}
+
+/* 1 · Quantum 量子 — Aurora lineage: see-through violet → cyan glass over drifting aurora light,
+   HUD corners, glowing straight line */
+[data-variant="quantum"] {
+  --bg: #04050b; --glow-a: rgba(124, 108, 255, .18); --glow-b: rgba(46, 230, 214, .10); --bg-grid: rgba(150, 160, 255, .045);
+  --panel: rgba(18, 20, 42, .38); --panel-2: rgba(40, 44, 84, .30); --raise: rgba(70, 76, 130, .32);
+  --chrome: rgba(10, 12, 26, .35); --tip: rgba(22, 25, 50, .55);
+  --line: rgba(160, 168, 255, .13); --line-2: rgba(160, 168, 255, .26);
+  --blur: 26px; --orbs: 1;
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .012) 38%, rgba(255, 255, 255, 0) 60%);
+  --inner: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .02);
+  --ink: #eef0ff; --ink-2: #bfc3ea; --muted: #7c82ad;
+  --accent: #8b7bff; --accent-2: #2ee6d6; --pos: #2ee6a0; --neg: #ff4d6d; --warn: #ffc857;
+  --edge-a: rgba(139, 123, 255, .55); --edge-b: rgba(46, 230, 214, .45);
+  --hud: 1; --hud-c: #2ee6d6;
+  --cta: linear-gradient(90deg, #7c6cff, #2ee6d6); --cta-ink: #050611;
+  --bar: linear-gradient(90deg, #7c6cff, #2ee6d6);
+  --tn-chart-grid: rgba(125, 133, 255, .10); --tn-chart-axis: rgba(125, 133, 255, .34);
+  --tn-chart-stroke-2: #2ee6d6; --tn-chart-glow: 8; --tn-chart-fill: gradient; --tn-chart-fill-alpha: .24;
+  --tn-chart-grid-style: dashed; --tn-chart-smooth: 0; --tn-chart-pill: solid; --tn-chart-pill-ink: #050611;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 1.5; --tn-chart-candle: solid; --tn-chart-ma: #2ee6d6;
+  --lab-equity: line;
+}
+/* 2 · Pro Desk 專業盤 — the look of a charting platform: flat navy panels, daily candles + MA */
+[data-variant="desk"] {
+  --bg: #090d16; --glow-a: transparent; --glow-b: transparent; --bg-grid: transparent;
+  --panel: #0e131f; --panel-2: #131a29; --raise: #1b2335;
+  --line: #1c2536; --line-2: #263148;
+  --ink: #e3e8f2; --ink-2: #a9b3c6; --muted: #67748b;
+  --accent: #3b82f6; --accent-2: #22d3ee; --pos: #1fc28f; --neg: #f2475a; --warn: #f5a524;
+  --edge-a: var(--line); --edge-b: var(--line);
+  --radius: 6px; --radius-sm: 4px; --shadow: none;
+  --cta: #3b82f6; --cta-ink: #fff;
+  --bar: #3b82f6;
+  --tn-chart-grid: rgba(120, 140, 175, .09); --tn-chart-axis: rgba(120, 140, 175, .3);
+  --tn-chart-stroke-2: none; --tn-chart-glow: 0; --tn-chart-fill: gradient; --tn-chart-fill-alpha: .16;
+  --tn-chart-grid-style: solid; --tn-chart-smooth: 0; --tn-chart-pill: solid; --tn-chart-pill-ink: #fff;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 1; --tn-chart-candle: solid; --tn-chart-ma: #f5a524;
+  --lab-equity: candles;
+}
+/* 3 · Phosphor 磷光 — green-screen terminal: mono everywhere, scanlines, glowing figures */
+[data-variant="phosphor"] {
+  --bg: #020604; --glow-a: rgba(57, 255, 136, .07); --glow-b: transparent; --bg-grid: rgba(57, 255, 136, .045);
+  --panel: rgba(4, 14, 8, .88); --panel-2: #071a0e; --raise: #0c2816;
+  --line: rgba(57, 255, 136, .14); --line-2: rgba(57, 255, 136, .3);
+  --ink: #c9ffd9; --ink-2: #8fdcab; --muted: #4c9367;
+  --accent: #39ff88; --accent-2: #b6ff3d; --pos: #39ff88; --neg: #ff5f56; --warn: #ffd23f;
+  --edge-a: var(--line-2); --edge-b: var(--line-2);
+  --ui: var(--mono); --radius: 3px; --radius-sm: 2px; --hud: 1; --hud-c: #39ff88; --scan: 1; --text-glow: 10px;
+  --cta: #39ff88; --cta-ink: #021208;
+  --bar: repeating-linear-gradient(90deg, #39ff88 0 5px, transparent 5px 7px);
+  --tn-chart-grid: rgba(57, 255, 136, .2); --tn-chart-axis: rgba(57, 255, 136, .4);
+  --tn-chart-stroke-2: none; --tn-chart-glow: 10; --tn-chart-fill: gradient; --tn-chart-fill-alpha: .2;
+  --tn-chart-grid-style: dots; --tn-chart-smooth: 0; --tn-chart-pill: outline;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 0; --tn-chart-candle: hollow; --tn-chart-ma: #b6ff3d;
+  --lab-equity: line;
+}
+/* 4 · Amber HUD 琥珀 — classic amber terminal, square and dense, hollow candles, cyan MA */
+[data-variant="amber"] {
+  --bg: #0a0806; --glow-a: rgba(255, 176, 0, .09); --glow-b: rgba(57, 208, 255, .05); --bg-grid: rgba(255, 176, 0, .035);
+  --panel: #100d09; --panel-2: #18130c; --raise: #241c12;
+  --line: rgba(255, 176, 0, .15); --line-2: rgba(255, 176, 0, .32);
+  --ink: #ffe8c0; --ink-2: #d8b888; --muted: #8e7551;
+  --accent: #ffb000; --accent-2: #39d0ff; --pos: #3fe08f; --neg: #ff4d4d; --warn: #ffb000;
+  --edge-a: var(--line-2); --edge-b: var(--line-2);
+  --ui: var(--mono); --radius: 0px; --radius-sm: 0px; --hud: 1; --hud-c: #ffb000; --shadow: none; --text-glow: 6px;
+  --cta: #ffb000; --cta-ink: #140d00;
+  --bar: #ffb000;
+  --tn-chart-grid: rgba(255, 176, 0, .1); --tn-chart-axis: rgba(255, 176, 0, .34);
+  --tn-chart-stroke-2: none; --tn-chart-glow: 0; --tn-chart-fill: none;
+  --tn-chart-grid-style: dashed; --tn-chart-smooth: 0; --tn-chart-pill: outline;
+  --tn-chart-crosshair: full; --tn-chart-last-line: 1; --tn-chart-bar-radius: 0; --tn-chart-candle: hollow; --tn-chart-ma: #39d0ff;
+  --lab-equity: candles;
+}
+:root { --tn-ink: var(--ink); --tn-muted: var(--muted); --tn-surface: var(--panel-2); --tn-accent: var(--accent); --tn-pos: var(--pos); --tn-neg: var(--neg); --tn-font-num: var(--num); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 13px/1.45 var(--ui); color: var(--ink);
+  background: radial-gradient(900px 520px at 12% -10%, var(--glow-a), transparent 60%),
+              radial-gradient(800px 520px at 100% 0%, var(--glow-b), transparent 60%), var(--bg);
+  font-feature-settings: "cv11", "ss03", "tnum", "zero"; -webkit-font-smoothing: antialiased;
+  transition: background .5s var(--ease), color .3s; overflow: hidden;
+}
+/* fine coordinate grid behind everything, and CRT scanlines for the phosphor version */
+.aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: var(--orbs); transition: opacity .6s; }
+.aurora i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(70px); opacity: .55; animation: drift 26s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { left: -8vmax; top: -14vmax; background: radial-gradient(circle, #6c5cff, transparent 65%); }
+.aurora i:nth-child(2) { right: -10vmax; top: 6vmax; background: radial-gradient(circle, #19d3c5, transparent 65%); opacity: .4; animation-duration: 32s; animation-delay: -8s; }
+.aurora i:nth-child(3) { left: 28vmax; bottom: -22vmax; background: radial-gradient(circle, #b44cff, transparent 65%); opacity: .35; animation-duration: 38s; animation-delay: -15s; }
+.aurora i:nth-child(4) { left: 46vmax; top: 18vmax; width: 26vmax; height: 26vmax; background: radial-gradient(circle, #2e8bff, transparent 65%); opacity: .3; animation-duration: 22s; }
+@keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(6vmax, 4vmax) scale(1.12); } 100% { transform: translate(-4vmax, 8vmax) scale(.95); } }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(var(--bg-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 28px 28px; mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 85%); }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: calc(var(--scan) * .5);
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.num, .mono { font-family: var(--num); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -.01em; }
+.pos { color: var(--pos); } .neg { color: var(--neg); } .muted { color: var(--muted); }
+button { font: inherit; color: inherit; }
+svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="phosphor"] .kpi b, [data-variant="phosphor"] .hero b, [data-variant="amber"] .kpi b { text-shadow: 0 0 var(--text-glow) color-mix(in srgb, currentColor 55%, transparent); }
+
+/* ---- frame: top bar, ticker tape, rail, main, status bar ---- */
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: 60px 1fr; grid-template-rows: 44px 30px 1fr 26px; height: 100vh; }
+.bar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 14px;
+  border-bottom: 1px solid var(--line); background: var(--chrome, color-mix(in srgb, var(--bg) 75%, transparent)); backdrop-filter: blur(var(--blur)) saturate(160%);
+}
+.logo { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--cta); color: var(--cta-ink); box-shadow: 0 0 14px -3px var(--accent); }
+.logo svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.brand { font: 700 12.5px/1 var(--mono); letter-spacing: .14em; }
+.brand span { color: var(--muted); font-weight: 500; letter-spacing: .06em; margin-left: 8px; }
+.bar .grow { flex: 1; }
+.sessions { display: flex; gap: 4px; }
+.sess { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--radius-sm); font: 600 10.5px/1 var(--mono); letter-spacing: .08em; color: var(--muted); }
+.sess i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .5; }
+.sess.open { color: var(--ink); border-color: color-mix(in srgb, var(--pos) 40%, transparent); background: color-mix(in srgb, var(--pos) 8%, transparent); }
+.sess.open i { background: var(--pos); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pos) 25%, transparent); animation: pulse 2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px transparent; } }
+.clock { font: 600 12px/1 var(--mono); color: var(--ink); letter-spacing: .04em; min-width: 150px; text-align: right; }
+.clock small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+
+.tape { grid-column: 1 / -1; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--chrome, color-mix(in srgb, var(--panel) 70%, transparent)); backdrop-filter: blur(var(--blur));
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tape-track { display: flex; width: max-content; height: 100%; align-items: center; animation: tape 60s linear infinite; }
+.tape:hover .tape-track { animation-play-state: paused; }
+@keyframes tape { to { transform: translateX(-50%); } }
+.tick { display: inline-flex; align-items: baseline; gap: 8px; padding: 0 18px; border-right: 1px solid var(--line); font: 500 11.5px/1 var(--mono); white-space: nowrap; }
+.tick b { font-weight: 700; letter-spacing: .04em; }
+.tick span { color: var(--muted); }
+
+.rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; border-right: 1px solid var(--line); background: var(--chrome, color-mix(in srgb, var(--panel) 75%, transparent)); backdrop-filter: blur(var(--blur)); }
+.rail a { position: relative; width: 44px; padding: 7px 0 6px; display: grid; justify-items: center; gap: 3px; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none; font-size: 10px; transition: background .2s, color .2s; }
+.rail a:hover { color: var(--ink); background: var(--panel-2); }
+.rail a.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.rail a.on::before { content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+main { overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; }
+.row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); }
+.panel {
+  position: relative; border: 1px solid transparent; border-radius: var(--radius); padding: 12px 14px; min-width: 0;
+  background: var(--sheen), var(--panel); box-shadow: var(--shadow), var(--inner);
+  backdrop-filter: blur(var(--blur)) saturate(170%); -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+  animation: rise .55s var(--ease) both;
+}
+/* lit edge: a 1px gradient ring cut out with a mask, so it never shows through the glass */
+.panel::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(140deg, var(--edge-a), color-mix(in srgb, var(--edge-b) 30%, transparent) 40%, color-mix(in srgb, var(--edge-a) 20%, transparent) 70%, var(--edge-b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+/* HUD corner brackets */
+.panel::after { content: ""; position: absolute; inset: -1px; pointer-events: none; opacity: var(--hud); border-radius: inherit;
+  --c: var(--hud-c, var(--accent)); --s: 10px; --w: 1.5px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--s) var(--w) no-repeat, linear-gradient(var(--c), var(--c)) top left / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--s) var(--w) no-repeat, linear-gradient(var(--c), var(--c)) top right / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--s) var(--w) no-repeat, linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--s) var(--w) no-repeat, linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--s) no-repeat; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.head { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; }
+.head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 650; color: var(--ink); }
+.head h2 code { font: 600 10px/1 var(--mono); color: var(--accent); padding: 3px 5px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 3px; }
+.head h2 em { font: 500 10px/1 var(--mono); font-style: normal; color: var(--muted); letter-spacing: .14em; }
+.head .grow { flex: 1; }
+.head small { color: var(--muted); font: 500 11px/1 var(--mono); }
+.live { display: inline-flex; align-items: center; gap: 6px; height: 19px; padding: 0 7px; border-radius: 3px; font: 600 10px/1 var(--mono); letter-spacing: .1em; color: var(--pos); background: color-mix(in srgb, var(--pos) 12%, transparent); }
+.live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -14px 12px; padding: 0 14px 12px; border-bottom: 1px solid var(--line); }
+.kpi { padding: 0 12px; border-left: 1px solid var(--line); min-width: 0; }
+.kpi:first-child { padding-left: 0; border-left: 0; }
+.kpi label { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+.kpi label em { font: 500 9.5px/1.4 var(--mono); font-style: normal; letter-spacing: .12em; opacity: .8; }
+.kpi b { display: block; font: 600 clamp(17px, 1.75vw, 25px)/1.1 var(--num); letter-spacing: -.03em; font-variant-numeric: tabular-nums slashed-zero; }
+.kpi span { display: block; margin-top: 4px; color: var(--ink-2); font: 500 11px/1.3 var(--num); }
+.spark { display: block; width: 100%; height: 22px; margin-top: 6px; }
+
+/* per-symbol rows */
+.bars { display: grid; gap: 9px; }
+.bar-row { display: grid; grid-template-columns: 64px 1fr 92px 70px; align-items: center; gap: 12px; font-family: var(--num); font-size: 11.5px; }
+.bar-row > b { font-weight: 700; letter-spacing: .03em; }
+.bar-row .meta { text-align: right; color: var(--ink-2); }
+.bar-row .r { text-align: right; font-weight: 600; }
+.track { position: relative; height: 6px; border-radius: 99px; background: var(--raise); overflow: hidden; }
+[data-variant="phosphor"] .track, [data-variant="amber"] .track { border-radius: 0; height: 8px; }
+.track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); opacity: .6; }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--bar); transform-origin: left; animation: grow 1s var(--ease) both; }
+.fill.loss { background: var(--neg); }
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* session / risk card */
+.hero { border-radius: var(--radius-sm); padding: 12px 14px; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--accent) 7%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.hero i { flex: none; width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--cta); color: var(--cta-ink); }
+.hero i svg { width: 16px; height: 16px; }
+.hero b { display: block; font: 650 14px/1.3 var(--num); }
+.hero p { margin: 3px 0 0; color: var(--ink-2); font: 500 11.5px/1.3 var(--num); }
+.risk { margin: 12px 0 0; }
+.risk-top { display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); color: var(--muted); margin-bottom: 6px; }
+.risk-top b { color: var(--ink); font-weight: 600; }
+.cells { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.cells i { height: 10px; border-radius: 1px; background: var(--raise); }
+.cells i.on { background: var(--pos); box-shadow: 0 0 6px -1px var(--pos); }
+.cells i.warn { background: var(--warn); box-shadow: 0 0 6px -1px var(--warn); }
+.cells i.hot { background: var(--neg); box-shadow: 0 0 6px -1px var(--neg); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 12px 0 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.stats div { padding: 8px 10px; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.stats label { display: block; color: var(--muted); font: 500 9.5px/1 var(--mono); letter-spacing: .12em; margin-bottom: 5px; }
+.stats b { font: 600 13px/1 var(--num); }
+.cta { width: 100%; height: 34px; margin: 12px 0 0; border: 0; border-radius: var(--radius-sm); background: var(--cta); color: var(--cta-ink); font: 700 12px/1 var(--mono); letter-spacing: .08em; cursor: pointer; transition: transform .25s var(--spring), filter .2s; }
+.cta:hover { filter: brightness(1.1); } .cta:active { transform: scale(.98); }
+.cta kbd { margin-left: 8px; padding: 2px 5px; border-radius: 3px; background: rgba(0,0,0,.18); font: inherit; font-size: 10px; }
+.sub { margin: 12px 0 6px; font: 600 10px/1 var(--mono); letter-spacing: .14em; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; height: 24px; padding: 0 9px; border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-2); font-size: 11.5px; white-space: nowrap; cursor: pointer; transition: border-color .2s, background .2s; }
+.chip:hover { border-color: var(--line-2); }
+.chip.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--ink); }
+.chip em { font: 600 10.5px/1 var(--mono); font-style: normal; color: var(--muted); }
+
+/* charts */
+.seg { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--line); }
+.seg button { border: 0; background: none; height: 22px; padding: 0 9px; border-radius: calc(var(--radius-sm) - 1px); font: 600 10.5px/1 var(--mono); letter-spacing: .06em; color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--raise); color: var(--accent); }
+.legend { display: flex; gap: 12px; font: 500 10.5px/1 var(--mono); color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 2px; margin-right: 5px; vertical-align: middle; }
+.chart { position: relative; height: 270px; }
+.chart canvas { display: block; width: 100%; height: 270px; }
+/* chart hover (mirrors shared/theme.css) */
+.tn-chart-hover { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.tn-chart-hover.on { opacity: 1; }
+.tn-chart-x { position: absolute; width: 0; border-left: 1px dashed var(--tn-chart-axis); }
+.tn-chart-y { position: absolute; height: 0; border-top: 1px dashed var(--tn-chart-axis); }
+.tn-chart-ytag { position: absolute; transform: translateY(-50%); padding: 2px 6px; border-radius: 3px; font: 600 10.5px/1.3 var(--num); background: var(--ink); color: var(--bg); white-space: nowrap; }
+.tn-chart-hover:not(.full) .tn-chart-y, .tn-chart-hover:not(.full) .tn-chart-ytag { display: none; }
+.tn-chart-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel-2), 0 0 10px currentColor; }
+.tn-chart-tip { position: absolute; min-width: 120px; padding: 7px 9px; border-radius: var(--radius-sm); background: var(--tip, color-mix(in srgb, var(--panel-2) 94%, transparent)); border: 1px solid var(--line-2);
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); backdrop-filter: blur(16px) saturate(160%); font: 500 11.5px/1.5 var(--num); color: var(--ink); white-space: nowrap; transition: left .06s linear, top .06s linear; }
+.tn-chart-tip small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10.5px; }
+.tn-chart-tip span { display: flex; align-items: center; gap: 6px; }
+.tn-chart-tip span i { width: 8px; height: 2px; }
+.tn-chart-tip span b { margin-left: auto; padding-left: 14px; font-weight: 650; }
+
+/* blotter */
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.search { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.search input { flex: 1; border: 0; outline: 0; background: none; color: var(--ink); font: 500 12px var(--num); }
+.search kbd { font: 600 10px/1 var(--mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 3px; }
+.table-wrap { margin: 0 -14px -12px; overflow: auto; border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font: 500 12px/1.3 var(--num); }
+th { position: sticky; top: 0; text-align: left; font: 600 10px/1 var(--mono); letter-spacing: .12em; color: var(--muted); padding: 9px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line); white-space: nowrap; text-transform: uppercase; }
+td { padding: 7px 12px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); white-space: nowrap; }
+th.r, td.r { text-align: right; }
+tbody tr { position: relative; transition: background .12s; animation: rise .45s var(--ease) both; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+td .id { color: var(--accent); }
+td.note { font-family: var(--ui); color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.side { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; letter-spacing: .06em; }
+.side.long { color: var(--pos); } .side.short { color: var(--neg); }
+.tag-new { display: inline-block; margin-right: 6px; padding: 1px 5px; border-radius: 3px; font: 700 9.5px/1.4 var(--mono); letter-spacing: .08em; color: var(--cta-ink); background: var(--cta); }
+.rbar { display: inline-block; vertical-align: middle; width: 46px; height: 4px; margin-left: 8px; background: var(--raise); position: relative; }
+.rbar i { position: absolute; top: 0; bottom: 0; }
+.rbar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+
+.status { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--chrome, color-mix(in srgb, var(--bg) 80%, transparent)); backdrop-filter: blur(var(--blur));
+  font: 500 10.5px/1 var(--mono); letter-spacing: .06em; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.status b { color: var(--ink-2); font-weight: 600; }
+.status .ok { color: var(--pos); }
+.status .ok::before { content: "● "; }
+.status .grow { flex: 1; }
+
+/* version picker */
+.picker {
+  position: fixed; left: 50%; bottom: 38px; transform: translateX(-50%); z-index: 40;
+  display: flex; gap: 4px; padding: 4px; border-radius: 12px;
+  background: var(--tip, color-mix(in srgb, var(--panel-2) 88%, transparent)); border: 1px solid var(--line-2);
+  backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 20px 50px -12px rgba(0,0,0,.7); font-family: var(--sans);
+}
+.picker button { white-space: nowrap; border: 0; background: none; padding: 7px 13px 6px; border-radius: 9px; cursor: pointer; text-align: left; color: var(--muted); transition: background .25s, color .25s; }
+.picker button b { display: block; color: var(--ink); font-size: 12.5px; }
+.picker button span { font-size: 10.5px; }
+.picker button.on { background: var(--raise); }
+.picker button.on b { color: var(--accent); }
+
+@media (max-width: 1100px) { .row { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(3, 1fr); row-gap: 12px; } .kpi:nth-child(4) { border-left: 0; padding-left: 0; } .sessions { display: none; } }
+@media (max-width: 700px) {
+  .app { grid-template-columns: 1fr; } .rail { display: none; } .clock small { display: none; } .clock { min-width: 0; }
+  .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(odd) { border-left: 0; padding-left: 0; } .kpi:nth-child(4) { border-left: 1px solid var(--line); padding-left: 12px; }
+  .bar-row { grid-template-columns: 54px 1fr 64px; } .bar-row .meta { display: none; }
+  .picker { left: 8px; right: 8px; transform: none; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="bar">
+    <span class="logo"><svg viewBox="0 0 24 24"><path d="m4 16 5-5 4 4 7-8"/></svg></span>
+    <div class="brand">TRADINGNOTE<span>/ 帳戶總覽</span></div>
+    <div class="grow"></div>
+    <div class="sessions" id="sessions"></div>
+    <div class="clock" id="clock"></div>
+    <button class="icon-btn" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  </header>
+
+  <div class="tape" aria-label="商品摘要"><div class="tape-track" id="tape"></div></div>
+
+  <nav class="rail" aria-label="主要導覽">
+    <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg>總覽</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>交易</a>
+    <a href="#"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg>復盤</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M6 4v16M6 8h-2v6h2M12 6v14M12 9h-2v7h2M18 3v15M18 6h-2v6h2"/></svg>分析</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M12 3 21 12l-9 9-9-9z"/></svg>策略</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M9.2 9.2 14.8 14.8"/></svg>工具</a>
+  </nav>
+
+  <main>
+    <div class="row">
+      <section class="panel">
+        <div class="head"><h2><code>01</code>績效<em>PERFORMANCE</em></h2><span class="live">LIVE</span><div class="grow"></div><small id="updated"></small></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="bars" id="bars"></div>
+      </section>
+      <section class="panel">
+        <div class="head"><h2><code>02</code>今日<em>SESSION</em></h2><div class="grow"></div><small id="todayNote"></small></div>
+        <div class="hero"><i><svg viewBox="0 0 24 24"><path d="m4 16 5-5 4 4 7-8"/></svg></i><div><b id="heroTitle"></b><p id="heroText"></p></div></div>
+        <div class="risk">
+          <div class="risk-top"><span>當日風險額度 DAILY RISK</span><span><b id="riskUsed"></b> / 3.00R</span></div>
+          <div class="cells" id="riskCells"></div>
+        </div>
+        <div class="stats" id="sessStats"></div>
+        <button class="cta">＋ 新增交易<kbd>N</kbd></button>
+        <div class="sub">最常見的錯誤 · MISTAKES</div>
+        <div class="chips" id="mistakes"></div>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="panel">
+        <div class="head"><h2><code>03</code><span id="chartTitle">權益曲線</span><em>EQUITY</em></h2><div class="grow"></div>
+          <div class="legend" id="legend"></div>
+          <div class="seg" id="typeSeg"><button data-type="line">LINE</button><button data-type="candles">K 線</button></div>
+          <div class="seg" id="chartSeg"><button data-mode="r" class="on">R</button><button data-mode="money">USD</button></div></div>
+        <div class="chart"><canvas id="chart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="head"><h2><code>04</code>每日損益<em>DAILY P&amp;L</em></h2><div class="grow"></div><small id="dailyNote"></small></div>
+        <div class="chart"><canvas id="daily"></canvas></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="head"><h2><code>05</code>成交紀錄<em>BLOTTER</em></h2><small id="tableCount"></small><div class="grow"></div><small>點一列看詳細 · 點欄名排序</small></div>
+      <div class="tools">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" placeholder="搜尋：商品、日期、筆記…"><kbd>/</kbd></label>
+        <span class="chip on" data-range="all">全部</span><span class="chip" data-range="30">最近 30 筆</span><span class="chip" data-range="win">只看獲利</span><span class="chip" data-range="loss">只看虧損</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>時間 Time</th><th>商品 Sym</th><th>方向 Side</th><th class="r">手數 Qty</th><th class="r">R</th><th class="r">損益 P&amp;L</th><th class="r">累積 Cum R</th><th>筆記 Note</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+    <div style="height:64px"></div>
+  </main>
+
+  <footer class="status" id="status"></footer>
+</div>
+
+<nav class="picker" id="picker" aria-label="風格版本">
+  <button data-v="quantum"><b>1 · Quantum 量子</b><span>透明玻璃、流動極光、HUD、發光折線</span></button>
+  <button data-v="desk"><b>2 · Pro Desk 專業盤</b><span>看盤平台感、K 線 + 均線、平面</span></button>
+  <button data-v="phosphor"><b>3 · Phosphor 磷光</b><span>綠色終端機、全等寬、掃描線</span></button>
+  <button data-v="amber"><b>4 · Amber 琥珀</b><span>琥珀終端、直角高密度、空心 K</span></button>
+</nav>
+
+<script src="../live-system/data/trades.js"></script>
+<script src="../shared/chart-kit.js?v=20261204-5"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const C = window.TradingNoteCharts;
+  const trades = (window.TRADES || []).filter((t) => Number.isFinite(t.r)).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const money = (v) => `${v < 0 ? "-" : v > 0 ? "+" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const rText = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}R`;
+  const tone = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "muted");
+  const dir = (t) => (Number(t.entry) >= Number(t.stopLoss) ? "long" : "short");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---- stats ----
+  let cumR = 0, cumP = 0, peak = 0, maxDD = 0;
+  const curveR = [0], curveP = [0];
+  for (const t of trades) {
+    cumR += t.r; cumP += t.profit || 0;
+    curveR.push(cumR); curveP.push(cumP);
+    peak = Math.max(peak, cumP); maxDD = Math.max(maxDD, peak - cumP);
+  }
+  const wins = trades.filter((t) => t.r > 0), losses = trades.filter((t) => t.r < 0);
+  const grossW = wins.reduce((s, t) => s + t.r, 0), grossL = -losses.reduce((s, t) => s + t.r, 0);
+  const winRate = wins.length / Math.max(1, wins.length + losses.length) * 100;
+  const pf = grossW / Math.max(grossL, 1e-9);
+  const exp = cumR / Math.max(1, trades.length);
+  // rolling series for the KPI sparklines (last 40 trades)
+  const tail = trades.slice(-40);
+  const roll = (fn) => tail.map((_, i) => fn(trades.slice(0, trades.length - tail.length + i + 1)));
+  const kpis = [
+    ["淨損益", "NET P&L", money(cumP), `${trades.length} 筆交易`, tone(cumP), curveP.slice(-41)],
+    ["累積 R", "CUM R", rText(cumR), `期望值 ${rText(exp)}／筆`, tone(cumR), curveR.slice(-41)],
+    ["勝率", "WIN %", `${winRate.toFixed(1)}%`, `${wins.length}W · ${losses.length}L`, "", roll((l) => l.filter((t) => t.r > 0).length / Math.max(1, l.filter((t) => t.r).length))],
+    ["獲利因子", "PF", pf.toFixed(2), `+${grossW.toFixed(1)}R / -${grossL.toFixed(1)}R`, pf >= 1 ? "pos" : "neg", roll((l) => { const w = l.filter((t) => t.r > 0).reduce((s, t) => s + t.r, 0); const x = -l.filter((t) => t.r < 0).reduce((s, t) => s + t.r, 0); return w / Math.max(x, 1e-9); })],
+    ["最大回撤", "MAX DD", money(-maxDD), "從權益高點起算", "neg", (() => { let p = -Infinity; return curveP.slice(-41).map((v) => { p = Math.max(p, v); return v - p; }); })()],
+  ];
+  $("#kpis").innerHTML = kpis.map(([l, en, v, s, c], i) => `<div class="kpi"><label>${l}<em>${en}</em></label><b class="${c}">${v}</b><span>${s}</span><canvas class="spark" data-i="${i}"></canvas></div>`).join("");
+  $("#updated").textContent = `LAST ${trades.at(-1)?.date || "—"}`;
+
+  // per-symbol rows: win rate bar with a 50% marker, plus R
+  const bySym = {};
+  for (const t of trades) { (bySym[t.pair] ||= { n: 0, w: 0, r: 0 }); bySym[t.pair].n++; if (t.r > 0) bySym[t.pair].w++; bySym[t.pair].r += t.r; }
+  const syms = Object.entries(bySym).sort((a, b) => b[1].n - a[1].n);
+  $("#bars").innerHTML = syms.slice(0, 5).map(([name, s], i) => {
+    const rate = s.w / s.n * 100;
+    return `<div class="bar-row"><b>${esc(name)}</b><div class="track"><span class="fill ${s.r < 0 ? "loss" : ""}" style="width:${rate.toFixed(1)}%;animation-delay:${i * 70}ms"></span></div>
+      <span class="meta">${s.w}/${s.n} · ${rate.toFixed(1)}%</span><span class="r ${tone(s.r)}">${rText(s.r)}</span></div>`;
+  }).join("");
+
+  // ticker tape: the account's own numbers, per symbol and overall
+  const tapeItems = [
+    ...syms.map(([name, s]) => `<span class="tick"><b>${esc(name)}</b><span>${s.n}T</span><span>${(s.w / s.n * 100).toFixed(1)}%</span><b class="${tone(s.r)}">${s.r >= 0 ? "▲" : "▼"} ${rText(s.r)}</b></span>`),
+    `<span class="tick"><b>WIN%</b><b>${winRate.toFixed(1)}</b></span>`,
+    `<span class="tick"><b>PF</b><b class="${pf >= 1 ? "pos" : "neg"}">${pf.toFixed(2)}</b></span>`,
+    `<span class="tick"><b>EXP</b><b class="${tone(exp)}">${rText(exp)}</b></span>`,
+    `<span class="tick"><b>NET</b><b class="${tone(cumP)}">${money(cumP)}</b></span>`,
+    `<span class="tick"><b>MAX DD</b><b class="neg">${money(-maxDD)}</b></span>`,
+  ].join("");
+  $("#tape").innerHTML = tapeItems + tapeItems;
+
+  // session card + daily risk
+  const last = trades.at(-1);
+  let streak = 0; for (let i = trades.length - 1; i >= 0 && Math.sign(trades[i].r) === Math.sign(last?.r || 0); i--) streak++;
+  const dayR = last ? trades.filter((t) => t.date === last.date).reduce((s, t) => s + t.r, 0) : 0;
+  const monthR = last ? trades.filter((t) => t.date?.slice(0, 7) === last.date.slice(0, 7)).reduce((s, t) => s + t.r, 0) : 0;
+  $("#heroTitle").innerHTML = last ? `${esc(last.pair)} <span class="${tone(last.r)}">${rText(last.r)}</span>` : "還沒有交易";
+  $("#heroText").textContent = last ? `上一筆 · ${last.date} ${last.time?.slice(0, 5) || ""}` : "";
+  $("#todayNote").textContent = new Date().toLocaleDateString("zh-TW", { month: "2-digit", day: "2-digit", weekday: "short" });
+  const used = Math.max(0, -dayR);
+  $("#riskUsed").textContent = `${used.toFixed(2)}R`;
+  $("#riskCells").innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const filled = i < Math.round(Math.min(used, 3) / 3 * 12);
+    return `<i class="${filled ? (i >= 9 ? "hot" : i >= 6 ? "warn" : "on") : ""}"></i>`;
+  }).join("");
+  $("#sessStats").innerHTML = [
+    ["STREAK", `${last?.r > 0 ? "W" : "L"}${streak}`, last?.r > 0 ? "pos" : "neg"],
+    ["DAY", rText(dayR), tone(dayR)],
+    ["MONTH", rText(monthR), tone(monthR)],
+  ].map(([l, v, c]) => `<div><label>${l}</label><b class="${c}">${v}</b></div>`).join("");
+  const words = {};
+  for (const t of trades) for (const w of ["回撤", "FOMC", "提早", "太晚", "追", "copy", "TP", "SL"]) if ((t.lesson || "").includes(w)) words[w] = (words[w] || 0) + 1;
+  $("#mistakes").innerHTML = Object.entries(words).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w, n], i) => `<span class="chip ${i === 0 ? "on" : ""}">${esc(w)}<em>${n}</em></span>`).join("") || '<span class="chip">尚無</span>';
+
+  // top bar: market sessions + clock; status bar
+  const SESS = [["TOKYO", 0, 9], ["LONDON", 7, 16], ["NEW YORK", 13.5, 20]];
+  const tickClock = () => {
+    const now = new Date();
+    const h = now.getUTCHours() + now.getUTCMinutes() / 60;
+    $("#sessions").innerHTML = SESS.map(([n, a, b]) => `<span class="sess ${h >= a && h < b && now.getUTCDay() % 6 ? "open" : ""}"><i></i>${n}</span>`).join("");
+    $("#clock").innerHTML = `${now.toLocaleTimeString("en-GB")}<small>UTC ${now.toISOString().slice(11, 16)}</small>`;
+  };
+  tickClock(); setInterval(tickClock, 1000);
+  $("#status").innerHTML = `<span class="ok">CONNECTED</span><span>STORE <b>LOCAL</b></span><span>TRADES <b>${trades.length}</b></span><span>SYMBOLS <b>${syms.length}</b></span><span>FROM <b>${trades[0]?.date || "—"}</b> TO <b>${last?.date || "—"}</b></span><span class="grow"></span><span>⌘K 搜尋</span><span>N 新增</span><span>TRADINGNOTE <b>v0.9</b></span>`;
+
+  // ---- charts ----
+  let mode = "r", type = null;
+  const css = () => getComputedStyle(document.documentElement);
+  const yFmt = () => (mode === "r" ? (v) => `${v > 0 ? "+" : ""}${C.compact(v)}R` : (v) => C.compact(v));
+  const draw = () => {
+    const style = css();
+    const variantType = style.getPropertyValue("--lab-equity").trim() || "line";
+    const kind = type || variantType;
+    document.querySelectorAll("#typeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.type === kind));
+    $("#chartTitle").textContent = mode === "r" ? "權益曲線 · R" : "權益曲線 · 金額";
+    const accent = style.getPropertyValue("--accent").trim();
+    if (kind === "candles") {
+      // one candle per trading day: open = equity before the day, high/low = extremes through the day's trades
+      const days = []; let eq = 0;
+      for (const t of trades) {
+        const v = mode === "r" ? t.r : t.profit || 0;
+        let d = days.at(-1);
+        if (!d || d.label !== t.date) { d = { label: t.date, o: eq, h: eq, l: eq, c: eq }; days.push(d); }
+        eq += v; d.c = eq; d.h = Math.max(d.h, eq); d.l = Math.min(d.l, eq);
+      }
+      const ma = days.map((_, i) => (i < 9 ? NaN : days.slice(i - 9, i + 1).reduce((s, k) => s + k.c, 0) / 10));
+      const maColor = style.getPropertyValue("--tn-chart-ma").trim() || accent;
+      $("#legend").innerHTML = `<span><i style="background:var(--pos)"></i>漲</span><span><i style="background:var(--neg)"></i>跌</span><span><i style="background:${maColor}"></i>MA10</span>`;
+      C.candles($("#chart"), { height: 270, candles: days, ma, maLabel: "MA10", labels: days.map((d) => d.label), yFormat: yFmt() });
+    } else {
+      $("#legend").innerHTML = "";
+      C.line($("#chart"), {
+        height: 270,
+        series: [{ values: mode === "r" ? curveR : curveP, color: accent, area: true, label: mode === "r" ? "累積 R" : "損益" }],
+        yFormat: yFmt(), xLabels: ["", ...trades.map((t) => t.date)],
+      });
+    }
+    // daily P&L bars (last 60 trading days)
+    const byDay = new Map();
+    for (const t of trades) byDay.set(t.date, (byDay.get(t.date) || 0) + (mode === "r" ? t.r : t.profit || 0));
+    const days = [...byDay.entries()].slice(-60);
+    $("#dailyNote").textContent = `${days.length}D · ${days.filter(([, v]) => v > 0).length} UP · ${days.filter(([, v]) => v < 0).length} DN`;
+    C.bars($("#daily"), { height: 270, values: days.map(([, v]) => v), labels: days.map(([d]) => d.slice(5)), label: mode === "r" ? "當日 R" : "當日損益", yFormat: yFmt() });
+    // KPI sparklines
+    document.querySelectorAll(".spark").forEach((cv) => {
+      const k = kpis[cv.dataset.i];
+      const color = k[4] === "neg" ? style.getPropertyValue("--neg").trim() : k[4] === "pos" ? style.getPropertyValue("--pos").trim() : accent;
+      C.line(cv, { height: 22, series: [{ values: k[5], color, area: true }], tooltip: false, spark: true });
+    });
+  };
+  $("#chartSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.mode; $("#chartSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw();
+  });
+  $("#typeSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; type = b.dataset.type; draw(); });
+
+  // ---- blotter ----
+  let range = "all";
+  const cum = []; trades.reduce((s, t, i) => (cum[i] = s + t.r), 0);
+  const renderRows = () => {
+    const q = $("#q").value.trim().toLowerCase();
+    let list = trades.map((t, i) => ({ t, i })).reverse();
+    if (range === "30") list = list.slice(0, 30);
+    if (range === "win") list = list.filter(({ t }) => t.r > 0);
+    if (range === "loss") list = list.filter(({ t }) => t.r < 0);
+    if (q) list = list.filter(({ t }) => `${t.pair} ${t.date} ${t.lesson}`.toLowerCase().includes(q));
+    $("#tableCount").textContent = `${list.length} / ${trades.length}`;
+    const maxR = Math.max(...trades.map((t) => Math.abs(t.r)), 1);
+    $("#rows").innerHTML = list.slice(0, 40).map(({ t, i }, k) => {
+      const w = Math.abs(t.r) / maxR * 50;
+      return `<tr style="animation-delay:${Math.min(k, 14) * 22}ms">
+        <td><span class="id">${String(t.id).padStart(4, "0")}</span></td>
+        <td>${k < 3 && range === "all" && !q ? '<span class="tag-new">NEW</span>' : ""}${t.date} ${t.time?.slice(0, 5) || ""}</td>
+        <td><b>${esc(t.pair)}</b></td>
+        <td><span class="side ${dir(t)}">${dir(t) === "long" ? "▲ 多 BUY" : "▼ 空 SELL"}</span></td>
+        <td class="r">${Number(t.lots || 0).toFixed(2)}</td>
+        <td class="r ${tone(t.r)}">${rText(t.r)}<span class="rbar"><i style="${t.r >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%`};background:var(--${t.r >= 0 ? "pos" : "neg"})"></i></span></td>
+        <td class="r ${tone(t.profit)}">${money(t.profit || 0)}</td>
+        <td class="r muted">${rText(cum[i])}</td>
+        <td class="note">${esc(t.lesson || "—")}</td></tr>`;
+    }).join("");
+  };
+  $("#q").addEventListener("input", renderRows);
+  document.addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); } });
+  document.querySelector(".tools").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-range]"); if (!c) return;
+    range = c.dataset.range; document.querySelectorAll("[data-range]").forEach((x) => x.classList.toggle("on", x === c)); renderRows();
+  });
+
+  // ---- version picker ----
+  const VARIANTS = ["quantum", "desk", "phosphor", "amber"];
+  const setVariant = (v, animate) => {
+    const apply = () => {
+      document.documentElement.dataset.variant = v;
+      type = null; // each version shows its own default chart type
+      document.querySelectorAll("#picker button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+      history.replaceState(null, "", `#${v}`);
+      draw();
+    };
+    if (animate && document.startViewTransition) document.startViewTransition(apply); else apply();
+  };
+  $("#picker").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setVariant(b.dataset.v, true); });
+  window.addEventListener("resize", draw);
+  setVariant(VARIANTS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "quantum", false);
+  renderRows();
+})();
+</script>
+</body>
+</html>

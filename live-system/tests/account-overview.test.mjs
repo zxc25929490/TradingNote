@@ -37,7 +37,15 @@ assert.equal(stats.avgHold, 900);
 // The overview is the landing page and reuses the objectives page's rule evaluation.
 assert.match(html, /<section id="account" class="page active" data-page="account">/);
 assert.match(html, /href="#account" data-page-link="account"/);
-assert.match(app, /function evaluateObjectives\(items\)/);
+assert.match(app, /function evaluateObjectives\(items, rules = accountRules\)/);
+// 換新帳戶: the overview and objectives count only the live account's period; older accounts stay viewable.
+assert.match(app, /const model = buildAccountOverview\(cycleTrades\(all, cycle\), cycle\);/);
+assert.match(app, /renderObjectives\(cycleTrades\([\s\S]*?, currentCycle\(\)\)\);/);
+assert.match(app, /window\.TradingNoteStartCycle = \(\) =>/);
+assert.match(app, /window\.TradingNoteViewCycle = \(id\) =>/);
+assert.match(html, /id="accountStartInput" type="date"/);
+// The rules form rebuilds accountRules: it must keep the archived accounts.
+assert.match(app, /accountRules = \{\r?\n    startDate: moved\.startDate,\r?\n    cycles: moved\.cycles,/);
 assert.match(app, /function renderObjectives\(items\) \{\r?\n  const \{[\s\S]*?\} = evaluateObjectives\(items\);/);
 assert.match(app, /setPage\(window\.location\.hash\.slice\(1\) \|\| "account"\);/);
 // Every name renderObjectives reads from the shared evaluation must be destructured (a missed one broke start-up once).

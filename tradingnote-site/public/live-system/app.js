@@ -430,6 +430,7 @@ function persistAccountDomain() {
 function switchAccount(id) {
   if (!accounts.some((account) => account.id === id)) return;
   activeAccountId = id;
+  viewCycleId = "current";
   localStorage.setItem(ACTIVE_ACCOUNT_KEY, id);
   accountRules = { ...activeAccount().rules };
   // Keep at least one breakpoint per account, including after restoring a backup.
@@ -526,9 +527,9 @@ function saveLocalTrades() {
   persistAccountDomain();
 }
 
-function saveAccountRules() {
+function saveAccountRules(label = "修改帳戶設定") {
   activeAccount().rules = { ...accountRules };
-  pendingChangeLabel = "修改帳戶設定";
+  pendingChangeLabel = label;
   persistAccountDomain();
   localStorage.setItem(ACCOUNT_RULES_KEY, JSON.stringify(accountRules));
 }
@@ -543,6 +544,8 @@ function populateAccountRulesForm() {
   els.accountNameInput.value = accountRules.name;
   els.accountPhaseInput.value = accountRules.phase;
   els.initialBalanceInput.value = accountRules.initialBalance;
+  const startInput = document.querySelector("#accountStartInput");
+  if (startInput) startInput.value = accountRules.startDate || "";
   els.profitTargetInput.value = accountRules.profitTargetPercent;
   els.dailyLossInput.value = accountRules.dailyLossPercent;
   els.maxLossInput.value = accountRules.maxLossPercent;
@@ -1492,11 +1495,11 @@ function renderPeriodComparisonCards() {
   }).join("");
 }
 
-function computeDailySummaries(items) {
+function computeDailySummaries(items, rules = accountRules) {
   const grouped = groupTradesByDate(sortByDate(items));
-  let runningBalance = accountRules.initialBalance;
-  let highestClosingBalance = accountRules.initialBalance;
-  const maxLossAmount = accountRules.initialBalance * (accountRules.maxLossPercent / 100);
+  let runningBalance = rules.initialBalance;
+  let highestClosingBalance = rules.initialBalance;
+  const maxLossAmount = rules.initialBalance * (rules.maxLossPercent / 100);
   return Array.from(grouped.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, dayTrades]) => {
@@ -1511,12 +1514,12 @@ function computeDailySummaries(items) {
       const totalR = dayTrades.reduce((sum, trade) => sum + Number(trade.r || 0), 0);
       const lots = dayTrades.reduce((sum, trade) => sum + Number(trade.lots || 0), 0);
       runningBalance += profit;
-      const maxLossFloor = accountRules.lossMode === "trailing"
+      const maxLossFloor = rules.lossMode === "trailing"
         ? highestClosingBalance - maxLossAmount
-        : accountRules.initialBalance - maxLossAmount;
-      const dailyLossAmount = accountRules.initialBalance * (accountRules.dailyLossPercent / 100);
+        : rules.initialBalance - maxLossAmount;
+      const dailyLossAmount = rules.initialBalance * (rules.dailyLossPercent / 100);
       const dailyLossUsed = Math.abs(Math.min(0, lowestIntraday));
-      const status = accountRules.phase === "personal" ? "recorded" : dailyLossUsed > dailyLossAmount || startBalance + lowestIntraday < maxLossFloor
+      const status = rules.phase === "personal" ? "recorded" : dailyLossUsed > dailyLossAmount || startBalance + lowestIntraday < maxLossFloor
         ? "breach"
         : dailyLossUsed >= dailyLossAmount * 0.75
           ? "warning"
@@ -1541,16 +1544,16 @@ function computeDailySummaries(items) {
 }
 
 // One evaluation of the challenge rules, shared by the objectives page and the account overview.
-function evaluateObjectives(items) {
-  const days = computeDailySummaries(items);
+function evaluateObjectives(items, rules = accountRules) {
+  const days = computeDailySummaries(items, rules);
   const stats = computeStats(items);
-  const initial = accountRules.initialBalance;
+  const initial = rules.initialBalance;
   const currentBalance = initial + stats.totalProfit;
-  const targetAmount = initial * (accountRules.profitTargetPercent / 100);
-  const dailyLimit = initial * (accountRules.dailyLossPercent / 100);
-  const maxLossAmount = initial * (accountRules.maxLossPercent / 100);
+  const targetAmount = initial * (rules.profitTargetPercent / 100);
+  const dailyLimit = initial * (rules.dailyLossPercent / 100);
+  const maxLossAmount = initial * (rules.maxLossPercent / 100);
   const highestClose = Math.max(initial, ...days.map((day) => day.closingBalance));
-  const maxLossFloor = accountRules.lossMode === "trailing" ? highestClose - maxLossAmount : initial - maxLossAmount;
+  const maxLossFloor = rules.lossMode === "trailing" ? highestClose - maxLossAmount : initial - maxLossAmount;
   const maxLossRemaining = Math.max(0, currentBalance - maxLossFloor);
   const maxLossUsed = Math.max(0, maxLossAmount - maxLossRemaining);
   const profitableDays = days.filter((day) => day.profit > 0);
@@ -1563,8 +1566,8 @@ function evaluateObjectives(items) {
   const discipline = absoluteDayTotal ? Math.max(0, (1 - largestAbsoluteDay / absoluteDayTotal) * 100) : 0;
   const dailyBreach = days.some((day) => day.status === "breach");
   const maxLossBreach = currentBalance < maxLossFloor;
-  const targetPassed = accountRules.profitTargetPercent === 0 || stats.totalProfit >= targetAmount;
-  const daysPassed = days.length >= accountRules.minimumDays;
+  const targetPassed = rules.profitTargetPercent === 0 || stats.totalProfit >= targetAmount;
+  const daysPassed = days.length >= rules.minimumDays;
   const bestDayPassed = bestDayPercent <= 50 || !bestDay;
   const passed = targetPassed && daysPassed && bestDayPassed && !dailyBreach && !maxLossBreach;
   const warning = !passed && !dailyBreach && !maxLossBreach;
@@ -1576,16 +1579,38 @@ function evaluateObjectives(items) {
   };
 }
 
+// ---- Account cycles (account-book.js): one prop-firm account after another, same trade history ----
+// The overview shows one cycle at a time; "current" is the live account, older ones stay viewable.
+let viewCycleId = "current";
+function viewedCycle() {
+  const cycle = accountBook.cycleOf(accountRules, viewCycleId);
+  if (cycle.current) viewCycleId = "current";
+  return cycle;
+}
+function currentCycle() {
+  return accountBook.cycleOf(accountRules, "current");
+}
+function cycleTrades(items, cycle) {
+  return items.filter((trade) => accountBook.inCycle(trade.date, cycle));
+}
+function cyclePeriod(cycle) {
+  const last = cycle.endDate ? new Date(Date.parse(`${cycle.endDate}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) : "";
+  return cycle.current ? (cycle.startDate ? `${cycle.startDate} 起` : "全部期間") : `${cycle.startDate || "最早"} – ${last}`;
+}
+
 // Everything the account overview page needs, computed with the same rules as the objectives page.
-function buildAccountOverview(items) {
+function buildAccountOverview(items, cycle = currentCycle()) {
   const sorted = sortByDate(items);
-  const evaluation = evaluateObjectives(sorted);
-  const flows = cashflows.filter((flow) => flow.accountId === activeAccountId && !flow.voidedAt);
+  const rules = { ...accountRules, ...cycle };
+  const evaluation = evaluateObjectives(sorted, rules);
+  const flows = cashflows.filter((flow) => flow.accountId === activeAccountId && !flow.voidedAt && accountBook.inCycle(flow.date, cycle));
   const ledger = accountBook.ledger(evaluation.initial, sorted, flows);
   return {
-    rules: { ...accountRules },
-    batchLabel: `${accountRules.name} · 全部斷點`,
-    currency: accountRules.currency || "USD",
+    rules,
+    cycle: { ...cycle, period: cyclePeriod(cycle) },
+    cycles: accountBook.cycles(accountRules).map((item) => ({ ...item, period: cyclePeriod(item) })).reverse(),
+    batchLabel: `${rules.name} · 全部斷點`,
+    currency: rules.currency || "USD",
     trades: sorted,
     ...evaluation,
     balancePoints: ledger.points,
@@ -1604,6 +1629,7 @@ function buildAccountOverview(items) {
 
 // The overview's 一般帳戶 / 挑戰帳戶 switch: changes the account type saved in 帳戶規則.
 window.TradingNoteSetAccountMode = (mode) => {
+  viewCycleId = "current";
   const challenge = ["challenge", "verification", "funded"].includes(accountRules.phase);
   if (mode === "personal" && challenge) accountRules.phase = "personal";
   else if (mode === "challenge" && !challenge) accountRules.phase = "challenge";
@@ -1614,10 +1640,80 @@ window.TradingNoteSetAccountMode = (mode) => {
   render();
 };
 
+window.TradingNoteViewCycle = (id) => {
+  viewCycleId = id || "current";
+  renderAccountOverview(filteredTrades());
+};
+
+// 換新帳戶: the live account is archived (its balance, drawdown and objectives stay viewable) and a new
+// one starts on the chosen date. Trades and breakpoints are untouched; only the account's window moves.
+function nextCycleName(name) {
+  const match = String(name).match(/^(.*?)(?:\s*#(\d+))?$/);
+  return `${match[1].trim() || "我的交易帳戶"} #${Number(match[2] || 1) + 1}`;
+}
+function newCycleDialog() {
+  let dialog = document.querySelector("#newCycleDialog");
+  if (dialog) return dialog;
+  dialog = document.createElement("dialog");
+  dialog.id = "newCycleDialog";
+  dialog.className = "cycle-dialog";
+  dialog.innerHTML = `<form method="dialog" class="cycle-form">
+    <header><h3>換新帳戶</h3><p>目前帳戶的餘額、回撤與挑戰目標會封存，之後可在帳戶總覽切回查看。交易紀錄與斷點不會變動。</p></header>
+    <label>上一個帳戶的結果
+      <select name="outcome"><option value="">不標記</option><option value="passed">通過</option><option value="failed">未通過／爆倉</option></select>
+    </label>
+    <label>新帳戶名稱 <input name="name" type="text" maxlength="40" required></label>
+    <label>帳戶類型
+      <select name="phase"><option value="challenge">挑戰階段</option><option value="verification">驗證階段</option><option value="funded">資金帳戶</option><option value="personal">一般帳戶</option></select>
+    </label>
+    <label>初始資金 <input name="initialBalance" type="number" min="1" step="0.01" required></label>
+    <label>開始日期 <input name="startDate" type="date" required><small>這天起的交易算進新帳戶，之前的留在舊帳戶。</small></label>
+    <p class="cycle-error" role="alert" hidden></p>
+    <footer><button type="button" class="secondary" data-cycle-cancel>取消</button><button type="submit" class="primary">建立新帳戶</button></footer>
+  </form>`;
+  document.body.appendChild(dialog);
+  dialog.querySelector("[data-cycle-cancel]").addEventListener("click", () => dialog.close());
+  dialog.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      const previous = accountRules.name;
+      accountRules = accountBook.startCycle(accountRules, { ...data, initialBalance: Number(data.initialBalance) });
+      viewCycleId = "current";
+      saveAccountRules("換新帳戶");
+      populateAccountRulesForm();
+      dialog.close();
+      render();
+      showToast(`已換成「${accountRules.name}」，${accountRules.startDate} 起重新計算；「${previous}」已封存。`);
+    } catch (error) {
+      const message = dialog.querySelector(".cycle-error");
+      message.textContent = error.message;
+      message.hidden = false;
+    }
+  });
+  return dialog;
+}
+window.TradingNoteStartCycle = () => {
+  const dialog = newCycleDialog();
+  const form = dialog.querySelector("form");
+  form.reset();
+  dialog.querySelector(".cycle-error").hidden = true;
+  form.elements.name.value = nextCycleName(accountRules.name);
+  form.elements.phase.value = accountRules.phase === "personal" ? "challenge" : accountRules.phase;
+  form.elements.initialBalance.value = accountRules.initialBalance;
+  const today = isoDate(new Date());
+  form.elements.startDate.value = accountRules.startDate && accountRules.startDate >= today ? "" : today;
+  dialog.showModal();
+  form.elements.outcome.focus();
+};
+
 function renderAccountOverview(items) {
   const container = document.querySelector("#accountOverview");
   if (!container || !window.TradingNoteAccountOverview) return;
-  const model = buildAccountOverview(uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity"));
+  const all = uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity");
+  const cycle = viewedCycle();
+  const model = buildAccountOverview(cycleTrades(all, cycle), cycle);
+  model.allTradeCount = all.length;
   model.filteredStats = computeStats(items);
   model.filteredCount = items.length;
   model.filteredLabel = liveBatchLabel(activeLiveBatch);
@@ -1840,17 +1936,6 @@ function renderMetrics(items) {
 
 function renderChart(items) {
   const canvas = els.chart;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(280, canvas.clientWidth) * dpr;
-  canvas.height = 320 * dpr;
-  ctx.scale(dpr, dpr);
-
-  const width = canvas.width / dpr;
-  const height = canvas.height / dpr;
-  const pad = 34;
-  ctx.clearRect(0, 0, width, height);
-
   let sum = 0;
   const points = items.map((trade, index) => {
     sum += trade.r;
@@ -1865,131 +1950,39 @@ function renderChart(items) {
     lastChartAnimationKey = animationKey;
   }
 
+  els.equityLatestPoint.hidden = true; // the chart kit pins the latest value itself
   if (!points.length) {
     equityChartState = null;
-    els.equityLatestPoint.hidden = true;
+    window.TradingNoteCharts.line(canvas, { series: [], height: 320 });
     return;
   }
-
-  const minY = Math.min(0, ...points.map((point) => point.y));
-  const maxY = Math.max(0, ...points.map((point) => point.y));
-  const range = maxY - minY || 1;
-
-  const px = (index) => pad + (index / Math.max(points.length - 1, 1)) * (width - pad * 2);
-  const py = (value) => height - pad - ((value - minY) / range) * (height - pad * 2);
-  equityChartState = { points, items, px, py, width, height, pad };
-
-  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--line");
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 5; i += 1) {
-    const y = pad + ((height - pad * 2) / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(pad, y);
-    ctx.lineTo(width - pad, y);
-    ctx.stroke();
-  }
-
-  if (minY < 0 && maxY > 0) {
-    ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--muted");
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(pad, py(0));
-    ctx.lineTo(width - pad, py(0));
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  const gradient = ctx.createLinearGradient(0, pad, 0, height - pad);
-  gradient.addColorStop(0, "rgba(15, 159, 140, 0.22)");
-  gradient.addColorStop(1, "rgba(15, 159, 140, 0.01)");
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  points.forEach((point, index) => {
-    const x = px(index);
-    const y = py(point.y);
-    if (index === 0) ctx.moveTo(x, height - pad);
-    ctx.lineTo(x, y);
+  // Start from 0R so the curve reads as "where the account went from here".
+  const values = [0, ...points.map((point) => point.y)];
+  const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
+  const geometry = window.TradingNoteCharts.line(canvas, {
+    series: [{ values, color, area: true, label: "累積" }],
+    height: 320,
+    yFormat: (value) => `${value > 0 ? "+" : ""}${value.toFixed(Math.abs(value) >= 100 ? 0 : 1)}R`,
+    xLabels: ["", ...items.map((trade) => trade.date || "")],
+    tooltip: false,
   });
-  ctx.lineTo(px(points.length - 1), height - pad);
-  ctx.closePath();
-  ctx.fill();
-
-  const accent = getComputedStyle(document.body).getPropertyValue("--accent");
-  const accent2 = getComputedStyle(document.body).getPropertyValue("--accent-2");
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 5;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.shadowColor = accent;
-  ctx.shadowBlur = 14;
-  ctx.beginPath();
-  points.forEach((point, index) => {
-    const x = px(index);
-    const y = py(point.y);
-    if (index === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = accent;
-  ctx.stroke();
-
-  const last = points.at(-1);
-  els.equityLatestPoint.style.left = `${px(last.x)}px`;
-  els.equityLatestPoint.style.top = `${py(last.y)}px`;
-  els.equityLatestPoint.hidden = false;
+  // Hover uses the page's own tooltip (trade details); index 0 is the 0R start.
+  equityChartState = geometry && {
+    points, items, width: geometry.width, height: geometry.height, left: geometry.left, right: geometry.right,
+    px: (index) => geometry.px(index + 1), py: geometry.py,
+  };
 }
 
+// Every line chart on this page goes through the shared chart kit (axes, ticks, hover).
 function drawLineChart(canvas, series, options = {}) {
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(280, canvas.clientWidth) * dpr;
-  canvas.height = (options.height || 320) * dpr;
-  ctx.scale(dpr, dpr);
-
-  const width = canvas.width / dpr;
-  const height = canvas.height / dpr;
-  const pad = 38;
-  ctx.clearRect(0, 0, width, height);
-
-  const allValues = series.flatMap((line) => line.values).filter(Number.isFinite);
-  if (!allValues.length) return;
-
-  const minY = Math.min(0, ...allValues);
-  const maxY = Math.max(0, ...allValues);
-  const range = maxY - minY || 1;
-  const length = Math.max(...series.map((line) => line.values.length), 1);
-  const px = (index) => pad + (index / Math.max(length - 1, 1)) * (width - pad * 2);
-  const py = (value) => height - pad - ((value - minY) / range) * (height - pad * 2);
-
-  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--line");
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 5; i += 1) {
-    const y = pad + ((height - pad * 2) / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(pad, y);
-    ctx.lineTo(width - pad, y);
-    ctx.stroke();
-  }
-
-  for (const line of series) {
-    ctx.strokeStyle = line.color;
-    ctx.lineWidth = line.width || 2;
-    ctx.setLineDash(line.dash || []);
-    ctx.beginPath();
-    let drawing = false;
-    line.values.forEach((value, index) => {
-      if (!Number.isFinite(value)) { drawing = false; return; }
-      const x = px(index);
-      const y = py(value);
-      if (!drawing) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-      drawing = true;
-    });
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
+  return window.TradingNoteCharts.line(canvas, {
+    series: series.map((line, index) => ({ ...line, area: line.area ?? (index === 0 && series.length === 1) })),
+    height: options.height || 320,
+    yFormat: options.yFormat,
+    xLabels: options.xLabels,
+    band: options.band,
+    refs: options.refs,
+  });
 }
 
 function renderProfitAnalytics(items) {
@@ -2007,7 +2000,10 @@ function renderProfitAnalytics(items) {
   }
 
   const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
-  drawLineChart(els.profitChart, [{ values: profitChartMode === "profit" ? profitSeries : roiSeries, color, width: 3 }]);
+  drawLineChart(els.profitChart, [{ values: profitChartMode === "profit" ? profitSeries : roiSeries, color, label: profitChartMode === "profit" ? "累積損益" : "ROI" }], {
+    yFormat: profitChartMode === "profit" ? (value) => window.TradingNoteCharts.compact(value) : (value) => `${value.toFixed(Math.abs(value) >= 10 ? 0 : 1)}%`,
+    xLabels: items.map((trade) => trade.date || ""),
+  });
 
   const stats = computeStats(items);
   const roi = accountBase ? (stats.totalProfit / accountBase) * 100 : 0;
@@ -2098,12 +2094,12 @@ function renderEdgeAnalytics(items) {
   drawLineChart(
     els.edgeChart,
     [
-      { values: band.upper, color: styles.getPropertyValue("--line").trim(), width: 1, dash: [7, 7] },
-      { values: band.lower, color: styles.getPropertyValue("--line").trim(), width: 1, dash: [7, 7] },
-      { values: band.expected, color: styles.getPropertyValue("--muted").trim(), width: 2, dash: [4, 6] },
-      { values: band.actual, color: styles.getPropertyValue("--accent").trim(), width: 3 },
+      { values: band.actual, color: styles.getPropertyValue("--accent").trim(), width: 2, label: "實盤" },
+      { values: band.expected, color: styles.getPropertyValue("--muted").trim(), width: 1.5, dash: [4, 4], label: "預期" },
+      { values: band.upper, color: styles.getPropertyValue("--muted").trim(), width: 1, dash: [2, 4], label: "上緣" },
+      { values: band.lower, color: styles.getPropertyValue("--muted").trim(), width: 1, dash: [2, 4], label: "下緣" },
     ],
-    { height: 360 },
+    { height: 360, band: [2, 3], yFormat: (value) => `${value > 0 ? "+" : ""}${value.toFixed(1)}R` },
   );
 }
 
@@ -2643,7 +2639,7 @@ function renderReturnSimulation() {
   `).join("");
   els.simulationFormula.textContent = `${result.winRate.toFixed(1)}% 勝率 · ${result.riskPercent}% 風險 · 1:${result.rewardRatio}`;
   const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
-  drawLineChart(els.simulationChart, [{ values: result.returns, color, width: 3 }], { height: 300 });
+  drawLineChart(els.simulationChart, [{ values: result.returns, color, label: "報酬" }], { height: 300, yFormat: (value) => `${value.toFixed(Math.abs(value) >= 10 ? 0 : 1)}%` });
 }
 
 function monteCarloMetricCards(result) {
@@ -2696,10 +2692,10 @@ function colorMonteCarloStress(container) {
 function drawMonteCarloChart(canvas, result) {
   const styles = getComputedStyle(document.body);
   drawLineChart(canvas, [
-    { values: result.p90, color: styles.getPropertyValue("--win").trim(), width: 2, dash: [6, 6] },
-    { values: result.p50, color: styles.getPropertyValue("--accent").trim(), width: 3 },
-    { values: result.p10, color: styles.getPropertyValue("--loss").trim(), width: 2, dash: [6, 6] },
-  ], { height: 300 });
+    { values: result.p50, color: styles.getPropertyValue("--accent").trim(), width: 2, label: "P50" },
+    { values: result.p90, color: styles.getPropertyValue("--win").trim(), width: 1.5, dash: [4, 4], label: "P90" },
+    { values: result.p10, color: styles.getPropertyValue("--loss").trim(), width: 1.5, dash: [4, 4], label: "P10" },
+  ], { height: 300, band: [2, 1] });
 }
 
 function useJournalSimulationStats() {
@@ -3156,7 +3152,7 @@ function render() {
   renderPeriodAnalysis();
   renderChart(items);
   renderAnalytics(items);
-  renderObjectives(uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity"));
+  renderObjectives(cycleTrades(uniqueAcrossLiveBatches(accountTrades()).filter((trade) => trade.recordType !== "missed_opportunity"), currentCycle()));
   renderBehaviorAnalysis(items);
   renderReview(items);
   renderPairBars(items);
@@ -4479,7 +4475,16 @@ els.accountRulesForm.addEventListener("submit", (event) => {
   if (currency !== (accountRules.currency || "USD") && (accountTrades().length || cashflows.some((flow) => flow.accountId === activeAccountId))) {
     if (!window.confirm("更改幣別只會更改標示，不會換算既有交易與資金金額。確定這是正確的帳戶幣別？")) return;
   }
+  let moved;
+  try {
+    moved = accountBook.moveCycleStart(accountRules, document.querySelector("#accountStartInput").value);
+  } catch (error) {
+    showToast(error.message, "error");
+    return;
+  }
   accountRules = {
+    startDate: moved.startDate,
+    cycles: moved.cycles,
     name: els.accountNameInput.value.trim() || "我的交易帳戶",
     currency: document.querySelector("#accountCurrencyInput").value,
     accountTypeConfirmed: true,
@@ -4856,7 +4861,8 @@ els.chart.addEventListener("pointermove", (event) => {
   const rect = els.chart.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const { points, items, px } = equityChartState;
-  const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - 34) / Math.max(rect.width - 68, 1)) * (points.length - 1))));
+  const { left = 34, right = 34 } = equityChartState;
+  const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / Math.max(rect.width - left - right, 1)) * points.length) - 1));
   const point = points[index];
   const trade = items[index];
   els.equityTooltip.innerHTML = `<strong>${trade.date || `第 ${index + 1} 筆`}</strong><br>${trade.pair} · ${signed(trade.r, "R")}<br>累積 ${signed(point.y, "R")}`;
