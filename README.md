@@ -15,6 +15,7 @@ TradingNote/
 ├── research-system/    歷史回測：研究總覽、回測紀錄｜進階：規則與錯誤、策略版本、TP 模擬、導師分析
 ├── review-system/      實盤復盤：復盤工作台｜進階：復盤結論
 ├── analysis-system/    差異分析：三層診斷、執行落差、差異紀錄、Monte Carlo｜進階：策略與 Edge
+├── challenge-system/   挑戰 Lab：用目前的實盤交易模擬 prop 挑戰（多階段過關機率、所需天數、風險敏感度、資金帳戶）
 ├── shared/             四個系統共用的模組（見下表）
 ├── functions/api/      Cloudflare Pages Function：雲端同步 API（/api/sync）
 ├── server/             同步 API 的邏輯：D1 存取、Cloudflare Access 驗證

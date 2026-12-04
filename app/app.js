@@ -8,6 +8,7 @@
     research: "../research-system/index.html",
     review: "../review-system/index.html",
     analysis: "../analysis-system/index.html",
+    challenge: "../challenge-system/index.html",
   };
 
   // section -> pages; each page = [id, 中文, English, system, view inside that system]
@@ -36,6 +37,9 @@
       ["montecarlo", "Monte Carlo", "Monte Carlo", "analysis", "montecarlo"],
       ["deep", "回測深度分析", "Backtest deep dive", "research", "analytics"],
     ] },
+    { id: "challenge", zh: "挑戰 Lab", en: "Challenge Lab", icon: "flag", pages: [
+      ["lab", "挑戰模擬", "Simulator", "challenge", "lab"],
+    ] },
     { id: "strategy", zh: "策略與規則", en: "Strategy & Rules", icon: "diamond", pages: [
       ["versions", "策略版本", "Versions", "research", "strategies"],
       ["edge", "策略與 Edge", "Edge", "analysis", "strategy"],
@@ -60,6 +64,7 @@
     check: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
     chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-5 3 3 5-6"/>',
     diamond: '<path d="M12 3 21 12l-9 9-9-9z"/><path d="M12 8v8M8 12h8"/>',
+    flag: '<path d="M5 21V3.5"/><path d="M5 4h12.5l-2.5 4.5 2.5 4.5H5"/>',
     wrench: '<circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M9.2 9.2 14.8 14.8M17 4v6M14 7h6M4 17h6"/>',
   };
 
@@ -176,7 +181,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#search").focus(); $("#search").select(); }
-    if ((e.metaKey || e.ctrlKey) && /^[1-6]$/.test(e.key)) { e.preventDefault(); location.hash = `#/${SECTIONS[+e.key - 1].id}`; }
+    if ((e.metaKey || e.ctrlKey) && /^[1-7]$/.test(e.key)) { e.preventDefault(); location.hash = `#/${SECTIONS[+e.key - 1].id}`; }
   });
 
   function setLang(next, animate = true) {

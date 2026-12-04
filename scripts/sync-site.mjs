@@ -16,6 +16,7 @@ const MIRRORS = [
   ["research-system", ["research-system"]],
   ["review-system", ["review-system"]],
   ["analysis-system", ["analysis-system"]],
+  ["challenge-system", ["challenge-system"]],
   ["shared", ["shared"]],
 ];
 const EXCLUDED_DIRS = new Set(["tests", "node_modules"]);

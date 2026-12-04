@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist");
-const SOURCES = ["app", "live-system", "research-system", "review-system", "analysis-system", "shared"];
+const SOURCES = ["app", "live-system", "research-system", "review-system", "analysis-system", "challenge-system", "shared"];
 const EXCLUDED = new Set(["tests", "node_modules", ".DS_Store", "Thumbs.db"]);
 
 fs.rmSync(out, { recursive: true, force: true });

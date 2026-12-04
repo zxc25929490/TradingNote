@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDERS = ["shared", "live-system", "research-system", "review-system", "analysis-system"];
+const FOLDERS = ["shared", "live-system", "research-system", "review-system", "analysis-system", "challenge-system"];
 
 const tests = FOLDERS.flatMap((folder) => {
   const dir = path.join(root, folder, "tests");
